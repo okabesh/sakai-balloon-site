@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="おおさか堺バルーン周辺の天気予報と、開催期待度の参考目安を確認できます。"
+      content="おおさか堺バルーンの予約前に、乗車希望日の天気と簡易的な気象目安を確認できる非公式サイトです。"
     >
     <meta name="theme-color" content="#f5f8f6">
-    <title>おおさか堺バルーン 開催見込み</title>
+    <title>おおさか堺バルーンの天気・旅行計画ガイド</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
@@ -27,17 +27,23 @@
           <p class="eyebrow">OSAKA SAKAI BALLOON</p>
           <h1 id="page-title">空のようすから、<br>お出かけの予定を。</h1>
           <p class="hero-description">
-            おおさか堺バルーン周辺の天気予報と、開催期待度の参考目安をお届けします。
+            予約を考える前に、乗車希望日の天気と簡易目安を確認。予約・運行情報は公式サイトでご確認ください。
           </p>
-          <a
-            class="official-link"
-            href="https://osaka-balloon.jp/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            公式サイトで運行状況・予約を確認
-            <span aria-hidden="true">↗</span>
-          </a>
+          <div class="hero-actions">
+            <a class="primary-link" href="#date-select">
+              希望日を選んで天気を確認
+              <span aria-hidden="true">↓</span>
+            </a>
+            <a
+              class="secondary-link"
+              id="hero-official-link"
+              href="https://osaka-balloon.jp/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              予約済みの方：公式の運行情報へ <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="sun"></div>
@@ -62,11 +68,22 @@
         </p>
       </section>
 
+      <nav class="journey-steps" aria-label="予約前の確認の流れ">
+        <ol>
+          <li><span>01</span>希望日を選ぶ</li>
+          <li><span>02</span>天気の目安を確認</li>
+          <li><span>03</span>公式サイトで予約情報を確認</li>
+        </ol>
+      </nav>
+
       <section class="forecast-section" aria-labelledby="forecast-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">SAKAI, OSAKA · 14-DAY OUTLOOK</p>
-            <h2 id="forecast-title">これからの空模様</h2>
+            <h2 id="forecast-title">乗車希望日の天気を確認</h2>
+            <p class="section-description">
+              日付を選ぶと予報カードへ移動します。参考目安を確認した後、必要に応じて公式サイトへ進んでください。
+            </p>
           </div>
           <div class="updated" id="updated-at" aria-live="polite">予報を読み込み中…</div>
         </div>
@@ -80,9 +97,12 @@
         </div>
 
         <div class="forecast-toolbar">
-          <p class="forecast-count" id="forecast-count">予報を準備しています</p>
+          <div class="toolbar-copy">
+            <span class="step-tag">STEP 1</span>
+            <p class="forecast-count" id="forecast-count">予報を準備しています</p>
+          </div>
           <label class="date-jump">
-            日付を選ぶ
+            <span>乗車希望日</span>
             <select id="date-select" disabled>
               <option value="">予報を読み込み中…</option>
             </select>
@@ -95,6 +115,19 @@
         </p>
       </section>
 
+      <section class="travel-guide" aria-labelledby="travel-guide-title">
+        <div>
+          <p class="eyebrow">PLAN YOUR SAKAI TRIP</p>
+          <h2 id="travel-guide-title">気球の前後も、堺の旅を。</h2>
+          <p>
+            今後、周辺の観光施設や飲食店など、旅行計画に役立つ情報を追加していきます。
+          </p>
+        </div>
+        <p class="disclosure-note">
+          周辺情報や広告・協賛の掲載では、紹介内容と広告であることを分かりやすく表示します。
+        </p>
+      </section>
+
       <section class="about-section" aria-labelledby="about-title">
         <div class="about-heading">
           <p class="eyebrow">HOW TO READ</p>
@@ -103,11 +136,11 @@
         <div class="about-grid">
           <article>
             <span class="about-number">01</span>
-            <h3>開催期待度は簡易目安</h3>
+            <h3>表示は簡易的な気象目安</h3>
             <p>
               14日前モデルはバックテストで基準未達のため、このページでは使用していません。
               雨の予報、または最大突風が28.8km/h以上の場合を「注意あり」とする
-              簡易ルールです。確率ではなく、検証済みの運行予測でもありません。
+              簡易ルールです。開催確率や運行予測ではありません。
             </p>
           </article>
           <article>
@@ -142,7 +175,33 @@
           · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
         </p>
         <p>最終的な運行判断は、必ず公式サイトの発表をご確認ください。</p>
+        <p><button class="footer-settings" id="analytics-settings" type="button">アクセス解析の設定</button></p>
       </div>
     </footer>
+    <aside
+      class="analytics-consent"
+      id="analytics-consent"
+      aria-labelledby="analytics-consent-title"
+      aria-describedby="analytics-consent-description"
+      hidden
+    >
+      <div class="analytics-consent-copy">
+        <p class="eyebrow">PRIVACY SETTINGS</p>
+        <h2 id="analytics-consent-title">アクセス解析について</h2>
+        <p id="analytics-consent-description">
+          同意するとGoogle Tag Managerと、管理画面で設定された解析タグを読み込みます。
+          解析タグが有効な場合、サイトの利用状況を計測します。
+          希望日などのイベント情報を送信しますが、イベントに氏名や連絡先は含めません。
+          選択はこのブラウザーに保存され、フッターから変更できます。
+          Googleによる技術情報の処理については
+          <a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener noreferrer">Googleのプライバシーポリシー</a>
+          をご確認ください。GA4への送信設定はGoogle Tag Manager側で管理されます。
+        </p>
+      </div>
+      <div class="analytics-consent-actions">
+        <button class="consent-accept" id="analytics-accept" type="button">同意して計測を許可</button>
+        <button class="consent-reject" id="analytics-reject" type="button">同意しない</button>
+      </div>
+    </aside>
   </body>
 </html>

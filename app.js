@@ -6,6 +6,15 @@ const FORECAST_PATHS = window.location.pathname.includes("/site/")
 const MAX_FORECAST_LEAD_DAYS = 14;
 const STALE_AFTER_HOURS = 12;
 const GUST_CAUTION_KMH = 28.8;
+const GTM_CONTAINER_ID = "GTM-WFSK3WJ5";
+const ANALYTICS_CONSENT_KEY = "sakai-analytics-consent";
+
+window.dataLayer = window.dataLayer || [];
+let analyticsConsentGranted = false;
+let tagManagerLoaded = false;
+let forecastViewObserver;
+const forecastViewTimers = new WeakMap();
+const viewedForecastCards = new WeakSet();
 
 const WEATHER_LABELS = {
   0: ["快晴", "☀️"],
@@ -47,6 +56,87 @@ const elements = {
   staleNotice: document.querySelector("#stale-notice"),
   updatedAt: document.querySelector("#updated-at"),
 };
+
+function trackFunnelEvent(event, parameters) {
+  if (!analyticsConsentGranted) {
+    return;
+  }
+  window.dataLayer.push({ event, ...parameters });
+}
+
+function loadTagManager() {
+  if (tagManagerLoaded) {
+    return;
+  }
+  tagManagerLoaded = true;
+  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
+  script.addEventListener("error", () => {
+    tagManagerLoaded = false;
+    console.error("Could not load Google Tag Manager.");
+  });
+  document.head.append(script);
+}
+
+function saveAnalyticsConsent(granted) {
+  analyticsConsentGranted = granted;
+  try {
+    window.localStorage.setItem(
+      ANALYTICS_CONSENT_KEY,
+      granted ? "granted" : "denied",
+    );
+  } catch (error) {
+    console.error("Could not save analytics consent:", error);
+  }
+}
+
+function initializeAnalyticsConsent() {
+  const banner = document.querySelector("#analytics-consent");
+  const acceptButton = document.querySelector("#analytics-accept");
+  const rejectButton = document.querySelector("#analytics-reject");
+  const settingsButton = document.querySelector("#analytics-settings");
+
+  let savedConsent;
+  try {
+    savedConsent = window.localStorage.getItem(ANALYTICS_CONSENT_KEY);
+  } catch (error) {
+    console.error("Could not read analytics consent:", error);
+  }
+
+  analyticsConsentGranted = savedConsent === "granted";
+  banner.hidden = savedConsent === "granted" || savedConsent === "denied";
+  if (analyticsConsentGranted) {
+    loadTagManager();
+  }
+
+  acceptButton.addEventListener("click", () => {
+    const wasGranted = analyticsConsentGranted;
+    saveAnalyticsConsent(true);
+    banner.hidden = true;
+    loadTagManager();
+    if (!wasGranted) {
+      trackFunnelEvent("site_visit", { page_path: window.location.pathname });
+    }
+    observeForecastViews(getTokyoDateString());
+  });
+  rejectButton.addEventListener("click", () => {
+    const shouldReload = tagManagerLoaded;
+    saveAnalyticsConsent(false);
+    banner.hidden = true;
+    if (shouldReload) {
+      window.location.reload();
+    }
+  });
+  settingsButton.addEventListener("click", () => {
+    banner.hidden = false;
+    acceptButton.focus();
+  });
+  if (analyticsConsentGranted) {
+    observeForecastViews(getTokyoDateString());
+  }
+}
 
 function getTokyoDateString(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -133,23 +223,27 @@ function getOutlook(record) {
     if (hasRain) reasons.push("雨の予報");
     if (gustIsHigh) reasons.push("突風の目安");
     return {
-      label: "低め",
+      label: "注意あり",
       explanation: `${reasons.join("・")}に注意`,
       caution: true,
     };
   }
   return {
-    label: "高め",
-    explanation: "簡易目安では雨・突風の条件未満",
+    label: "注意条件未満",
+    explanation: "簡易ルール上の雨・突風の条件未満",
     caution: false,
   };
 }
 
-function getLeadLabel(validDate, today) {
-  const leadDays = Math.round(
+function getLeadDays(validDate, today) {
+  return Math.round(
     (Date.parse(`${validDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
       86_400_000,
   );
+}
+
+function getLeadLabel(validDate, today) {
+  const leadDays = getLeadDays(validDate, today);
   return leadDays === 0 ? "今日" : `${leadDays}日先`;
 }
 
@@ -174,6 +268,7 @@ function createCard(record, today) {
   const article = document.createElement("article");
   article.className = "forecast-card";
   article.id = `date-${record.valid_date}`;
+  article.dataset.validDate = record.valid_date;
 
   const top = document.createElement("div");
   top.className = "card-top";
@@ -197,7 +292,7 @@ function createCard(record, today) {
   const outlookText = document.createElement("div");
   const label = document.createElement("span");
   label.className = "outlook-label";
-  label.textContent = "開催期待度の参考目安";
+  label.textContent = "STEP 2 · 天候条件の参考目安";
   const result = document.createElement("strong");
   result.textContent = outlook.label;
   outlookText.append(label, result);
@@ -228,7 +323,40 @@ function createCard(record, today) {
     "風速は地上10mの予報値で、公式の運行基準や現地判断を示すものではありません。";
   details.append(detailSummary, detailCopy);
 
-  article.append(top, outlookPanel, summary, metrics, details);
+  const action = document.createElement("div");
+  action.className = "card-action";
+  const actionStep = document.createElement("span");
+  actionStep.className = "action-step";
+  actionStep.textContent = "STEP 3 · 公式サイトへ";
+  const officialLink = document.createElement("a");
+  officialLink.className = "official-card-cta";
+  officialLink.href = "https://osaka-balloon.jp/";
+  officialLink.target = "_blank";
+  officialLink.rel = "noopener noreferrer";
+  officialLink.setAttribute(
+    "aria-label",
+    `${formatForecastDate(record.valid_date)}の予約・運行情報を公式サイトで確認`,
+  );
+  officialLink.append(
+    document.createTextNode("公式サイトで予約・運行情報を確認"),
+    Object.assign(document.createElement("span"), {
+      textContent: "↗",
+      ariaHidden: "true",
+    }),
+  );
+  officialLink.addEventListener("click", () => {
+    trackFunnelEvent("official_site_click", {
+      target_date: record.valid_date,
+      lead_days: getLeadDays(record.valid_date, today),
+    });
+  });
+  const actionNote = document.createElement("p");
+  actionNote.className = "action-note";
+  actionNote.textContent =
+    "このサイトでは予約・決済できません。予約方法や空き状況は公式サイトでご確認ください。";
+  action.append(actionStep, officialLink, actionNote);
+
+  article.append(top, outlookPanel, summary, metrics, details, action);
   return article;
 }
 
@@ -295,6 +423,11 @@ function renderForecasts(snapshot) {
   elements.dateSelect.replaceChildren(...options);
   elements.dateSelect.disabled = records.length === 0;
   elements.dateSelect.addEventListener("change", () => {
+    const selectedDate = elements.dateSelect.value.slice("date-".length);
+    trackFunnelEvent("forecast_date_selected", {
+      target_date: selectedDate,
+      lead_days: getLeadDays(selectedDate, today),
+    });
     document.getElementById(elements.dateSelect.value)?.scrollIntoView({
       behavior: "smooth",
       block: "center",
@@ -303,9 +436,65 @@ function renderForecasts(snapshot) {
   elements.forecastList.append(
     ...records.map((record) => createCard(record, today)),
   );
+  if (analyticsConsentGranted) {
+    observeForecastViews(today);
+  }
+}
+
+function observeForecastViews(today) {
+  if (!analyticsConsentGranted || !("IntersectionObserver" in window)) {
+    return;
+  }
+  if (!forecastViewObserver) {
+    forecastViewObserver = new IntersectionObserver(
+      (entries, currentObserver) => {
+        for (const entry of entries) {
+          const card = entry.target;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            if (viewedForecastCards.has(card) || forecastViewTimers.has(card)) {
+              continue;
+            }
+            const timeoutId = window.setTimeout(() => {
+              forecastViewTimers.delete(card);
+              if (!analyticsConsentGranted) {
+                return;
+              }
+              viewedForecastCards.add(card);
+              trackFunnelEvent("forecast_date_viewed", {
+                target_date: card.dataset.validDate,
+                lead_days: getLeadDays(card.dataset.validDate, today),
+              });
+              currentObserver.unobserve(card);
+            }, 1000);
+            forecastViewTimers.set(card, timeoutId);
+            continue;
+          }
+          const timeoutId = forecastViewTimers.get(card);
+          if (timeoutId !== undefined) {
+            window.clearTimeout(timeoutId);
+            forecastViewTimers.delete(card);
+          }
+        }
+      },
+      { threshold: 0.5 },
+    );
+  }
+  elements.forecastList
+    .querySelectorAll(".forecast-card")
+    .forEach((card) => {
+      if (card.dataset.analyticsObserved !== "true") {
+        card.dataset.analyticsObserved = "true";
+        forecastViewObserver.observe(card);
+      }
+    });
 }
 
 async function start() {
+  initializeAnalyticsConsent();
+  trackFunnelEvent("site_visit", { page_path: window.location.pathname });
+  document.querySelector("#hero-official-link")?.addEventListener("click", () => {
+    trackFunnelEvent("official_status_click", { link_location: "hero" });
+  });
   try {
     const snapshot = await fetchSnapshot();
     updateFreshness(snapshot);
