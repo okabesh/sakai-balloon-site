@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="おおさか堺バルーンの予約前に、乗車希望日の天気と簡易的な気象目安を確認できる非公式サイトです。"
+      content="おおさか堺バルーンは飛ぶ？ 14日先までの天気予報と、機械学習による試験的な運行見込みを確認できる非公式サイトです。"
     >
     <meta name="theme-color" content="#f5f8f6">
-    <title>おおさか堺バルーンの天気・旅行計画ガイド</title>
-    <link rel="stylesheet" href="styles.css?v=ga4-consent-v1">
-    <script src="app.js?v=ga4-consent-v1" defer></script>
+    <title>気球は飛ぶ？2週間の運行見込み｜おおさか堺バルーン</title>
+    <link rel="stylesheet" href="styles.css?v=operation-outlook-v1">
+    <script src="app.js?v=operation-outlook-v1" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -18,20 +18,20 @@
         <span class="brand-mark" aria-hidden="true">S</span>
         <span>SAKAI SKY GUIDE</span>
       </a>
-      <span class="independent-label">非公式・参考情報</span>
+      <span class="independent-label">非公式・試験予測</span>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="page-title">
         <div class="hero-copy">
           <p class="eyebrow">OSAKA SAKAI BALLOON</p>
-          <h1 id="page-title">空のようすから、<br>お出かけの予定を。</h1>
+          <h1 id="page-title">気球は飛ぶ？<br>2週間の運行見込み</h1>
           <p class="hero-description">
-            予約を考える前に、乗車希望日の天気と簡易目安を確認。予約・運行情報は公式サイトでご確認ください。
+            おおさか堺バルーンの運行を、天気予報と過去の運休データから機械学習モデルが試験的に推定します。
           </p>
           <div class="hero-actions">
-            <a class="primary-link" href="#date-select">
-              希望日を選んで天気を確認
+            <a class="primary-link" href="#forecast-results">
+              14日間の運行見込みを見る
               <span aria-hidden="true">↓</span>
             </a>
             <a
@@ -41,7 +41,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              予約済みの方：公式の運行情報へ <span aria-hidden="true">↗</span>
+              最終的な運行情報は公式サイトへ <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
@@ -61,57 +61,65 @@
       <section class="notice" aria-label="大切なお知らせ">
         <span class="notice-icon" aria-hidden="true">!</span>
         <p>
-          <strong>運行の確定情報ではありません。</strong>
-          このサイトは第三者による試験的な参考情報です。実際の開催・運休は必ず
+          <strong>試験中の予測です。運行の確定情報ではありません。</strong>
+          予測の精度には限界があります。実際の開催・運休は必ず
           <a href="https://osaka-balloon.jp/" target="_blank" rel="noopener noreferrer">公式発表</a>
           をご確認ください。
         </p>
       </section>
 
-      <nav class="journey-steps" aria-label="予約前の確認の流れ">
-        <ol>
-          <li><span>01</span>希望日を選ぶ</li>
-          <li><span>02</span>天気の目安を確認</li>
-          <li><span>03</span>公式サイトで予約情報を確認</li>
-        </ol>
-      </nav>
-
-      <section class="forecast-section" aria-labelledby="forecast-title">
+      <section class="forecast-section" id="forecast-results" aria-labelledby="forecast-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">SAKAI, OSAKA · 14-DAY OUTLOOK</p>
-            <h2 id="forecast-title">乗車希望日の天気を確認</h2>
+            <h2 id="forecast-title">日ごとの気球運行見込み</h2>
             <p class="section-description">
-              日付を選ぶと予報カードへ移動します。参考目安を確認した後、必要に応じて公式サイトへ進んでください。
+              日付ごとの推定と天気予報を一覧できます。予測を確認したら、公式サイトで最新情報をご確認ください。
             </p>
           </div>
           <div class="updated" id="updated-at" aria-live="polite">予報を読み込み中…</div>
         </div>
 
         <div class="stale-notice" id="stale-notice" role="status" hidden>
-          予報データの更新から時間が経っています。最新の予報は気象サービスや公式情報でご確認ください。
+          予報データの更新から時間が経っています。最新の天気予報と運行情報は公式サイトでご確認ください。
         </div>
+        <aside class="model-warning" aria-label="予測精度について">
+          <strong>試験モデルの精度と注意点</strong>
+          <p id="model-warning-summary">
+            14日先の過去検証では正答率63.0%（運休割合ベースライン74.0%）でした。
+            運休を運行寄りと誤判定することもあり、1〜13日前の精度は未検証です。
+            予測は参考情報としてご利用ください。
+          </p>
+          <details class="model-details">
+            <summary>検証条件と予測の限界</summary>
+            <ul id="model-details-list">
+              <li>過去予報を使った検証は14日前のみです。他のリード日数の精度は未検証です。</li>
+              <li>実際の運行結果ではなく、予約カレンダーから推定したラベルを含みます。</li>
+              <li>運行の最終判断は公式サイトの発表をご確認ください。</li>
+            </ul>
+          </details>
+        </aside>
         <div class="error-state" id="error-state" role="alert" hidden>
-          <strong>予報データを読み込めませんでした。</strong>
-          <span>時間をおいて再度ご確認ください。開催の判断は公式発表をご確認ください。</span>
+          <strong>予報または予測モデルを読み込めませんでした。</strong>
+          <span>時間をおいて再度ご確認ください。運行情報は公式発表をご確認ください。</span>
         </div>
 
         <div class="forecast-toolbar">
           <div class="toolbar-copy">
             <span class="step-tag">STEP 1</span>
-            <p class="forecast-count" id="forecast-count">予報を準備しています</p>
+            <p class="forecast-count" id="forecast-count">運行見込みを準備しています</p>
           </div>
           <label class="date-jump">
-            <span>乗車希望日</span>
+            <span>日付を選ぶ</span>
             <select id="date-select" disabled>
-              <option value="">予報を読み込み中…</option>
+              <option value="">運行見込みを読み込み中…</option>
             </select>
           </label>
         </div>
 
         <div class="forecast-grid" id="forecast-list" aria-live="polite"></div>
         <p class="empty-state" id="empty-state" hidden>
-          表示できる予報がありません。最新の予報が取得されるまでお待ちください。
+          表示できる運行見込みがありません。最新の予報が取得されるまでお待ちください。
         </p>
       </section>
 
@@ -136,11 +144,11 @@
         <div class="about-grid">
           <article>
             <span class="about-number">01</span>
-            <h3>表示は簡易的な気象目安</h3>
+            <h3>試験中の運行見込み</h3>
             <p>
-              14日前モデルはバックテストで基準未達のため、このページでは使用していません。
-              雨の予報、または最大突風が28.8km/h以上の場合を「注意あり」とする
-              簡易ルールです。開催確率や運行予測ではありません。
+              ロジスティック回帰モデルが天気予報から「運行寄り」「運休寄り」を推定します。
+              過去の14日前検証では単純ベースラインを下回り、他の日数の精度も未検証です。
+              出力は開催確率ではありません。
             </p>
           </article>
           <article>
@@ -153,10 +161,10 @@
           </article>
           <article>
             <span class="about-number">03</span>
-            <h3>先の日ほど変わります</h3>
+            <h3>予報も運行見込みも変わります</h3>
             <p>
-              予報は更新されるたびに変わることがあります。特に日数が先の予報は、
-              直前の公式案内とあわせてご確認ください。
+              気象予報の更新により推定結果が変わる場合があります。
+              特に先の日は、直前の公式案内とあわせてご確認ください。
             </p>
           </article>
         </div>
@@ -166,7 +174,7 @@
     <footer class="site-footer">
       <div>
         <p class="footer-brand">SAKAI SKY GUIDE</p>
-        <p>おおさか堺バルーンの非公式・試験的な参考情報サイトです。</p>
+        <p>おおさか堺バルーンの非公式・試験的な運行見込みサイトです。</p>
       </div>
       <div class="footer-sources">
         <p>

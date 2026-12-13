@@ -5,9 +5,20 @@ const FORECAST_PATHS = window.location.pathname.includes("/site/")
   : ["data/current_forecast.json", "../data/current_forecast.json"];
 const MAX_FORECAST_LEAD_DAYS = 14;
 const STALE_AFTER_HOURS = 12;
-const GUST_CAUTION_KMH = 28.8;
+const MODEL_PATH = "operation_model.json";
 const GA_MEASUREMENT_ID = "G-JT5KG0WJR9";
 const ANALYTICS_CONSENT_KEY = "sakai-ga4-analytics-consent-v1";
+const MODEL_FEATURE_COLUMNS = [
+  "precipitation_sum_mm",
+  "precipitation_hours",
+  "temperature_2m_mean_c",
+  "temperature_2m_max_c",
+  "wind_speed_10m_max_kmh",
+  "wind_gusts_10m_max_kmh",
+  "wind_direction_sin",
+  "wind_direction_cos",
+  "weather_code",
+];
 
 window.dataLayer = window.dataLayer || [];
 let analyticsConsentGranted = false;
@@ -57,6 +68,8 @@ const elements = {
   errorState: document.querySelector("#error-state"),
   forecastCount: document.querySelector("#forecast-count"),
   forecastList: document.querySelector("#forecast-list"),
+  modelDetailsList: document.querySelector("#model-details-list"),
+  modelWarningSummary: document.querySelector("#model-warning-summary"),
   staleNotice: document.querySelector("#stale-notice"),
   updatedAt: document.querySelector("#updated-at"),
 };
@@ -66,6 +79,10 @@ function trackFunnelEvent(event, parameters) {
     return;
   }
   window.gtag("event", event, parameters);
+}
+
+function formatPercent(value) {
+  return `${formatNumber(value * 100, 1)}%`;
 }
 
 function loadGoogleTag() {
@@ -198,41 +215,88 @@ function getWeatherLabel(weatherCode) {
   return WEATHER_LABELS[weatherCode] ?? ["天気情報なし", "🌤️"];
 }
 
-function getOutlook(record) {
-  const weather = record.weather ?? {};
-  const hasRain =
-    typeof weather.precipitation_sum_mm === "number" &&
-    weather.precipitation_sum_mm > 0;
-  const gustIsHigh =
-    typeof weather.wind_gusts_10m_max_kmh === "number" &&
-    weather.wind_gusts_10m_max_kmh >= GUST_CAUTION_KMH;
-  const missingKeyWeather =
-    weather.precipitation_sum_mm === null ||
-    weather.wind_gusts_10m_max_kmh === null ||
-    weather.precipitation_sum_mm === undefined ||
-    weather.wind_gusts_10m_max_kmh === undefined;
+function validateModel(model) {
+  const featureCount = MODEL_FEATURE_COLUMNS.length;
+  const numericArrays = [
+    model?.standardization?.mean,
+    model?.standardization?.scale,
+    model?.coefficients,
+  ];
+  if (
+    model?.schema_version !== "1.0.0" ||
+    model.model_type !== "logistic_regression" ||
+    model.threshold !== 0.5 ||
+    JSON.stringify(model.feature_columns) !==
+      JSON.stringify(MODEL_FEATURE_COLUMNS) ||
+    numericArrays.some(
+      (values) =>
+        !Array.isArray(values) ||
+        values.length !== featureCount ||
+        values.some((value) => typeof value !== "number" || !Number.isFinite(value)),
+    ) ||
+    typeof model.intercept !== "number" ||
+    !Number.isFinite(model.intercept) ||
+    typeof model.validation?.metrics?.accuracy !== "number" ||
+    typeof model.validation?.baseline_metrics?.accuracy !== "number"
+  ) {
+    throw new Error("Operation prediction model does not match the expected format");
+  }
+  return model;
+}
 
-  if (missingKeyWeather) {
+function getModelFeatures(record) {
+  const weather = record.weather ?? {};
+  const direction = weather.wind_direction_10m_circular_mean_deg;
+  if (typeof direction !== "number" || !Number.isFinite(direction)) {
+    return null;
+  }
+  const radians = (direction * Math.PI) / 180;
+  const values = [
+    weather.precipitation_sum_mm,
+    weather.precipitation_hours,
+    weather.temperature_2m_mean_c,
+    weather.temperature_2m_max_c,
+    weather.wind_speed_10m_max_kmh,
+    weather.wind_gusts_10m_max_kmh,
+    Math.sin(radians),
+    Math.cos(radians),
+    weather.weather_code,
+  ];
+  return values.every(
+    (value) => typeof value === "number" && Number.isFinite(value),
+  )
+    ? values
+    : null;
+}
+
+function getOperationPrediction(record, model) {
+  const features = getModelFeatures(record);
+  if (!features) {
     return {
       label: "算出できません",
-      explanation: "雨量・突風の予報が不足しています",
-      caution: true,
+      explanation: "予測に必要な気象予報値が不足しています",
+      cancelled: null,
     };
   }
-  if (hasRain || gustIsHigh) {
-    const reasons = [];
-    if (hasRain) reasons.push("雨の予報");
-    if (gustIsHigh) reasons.push("突風の目安");
-    return {
-      label: "注意あり",
-      explanation: `${reasons.join("・")}に注意`,
-      caution: true,
-    };
+
+  let score = model.intercept;
+  for (let index = 0; index < features.length; index += 1) {
+    const standardized =
+      (features[index] - model.standardization.mean[index]) /
+      model.standardization.scale[index];
+    score += standardized * model.coefficients[index];
   }
+  const cancellationScore =
+    score >= 0
+      ? 1 / (1 + Math.exp(-score))
+      : Math.exp(score) / (1 + Math.exp(score));
+  const cancelled = cancellationScore >= model.threshold;
   return {
-    label: "注意条件未満",
-    explanation: "簡易ルール上の雨・突風の条件未満",
-    caution: false,
+    label: cancelled ? "運休寄り" : "運行寄り",
+    explanation: cancelled
+      ? "試験モデルは運休側と推定"
+      : "試験モデルは運行側と推定",
+    cancelled,
   };
 }
 
@@ -262,10 +326,11 @@ function createMetric(label, value, unit, digits = 0) {
   return wrapper;
 }
 
-function createCard(record, today) {
+function createCard(record, today, model) {
   const weather = record.weather ?? {};
   const [weatherDescription, weatherIcon] = getWeatherLabel(weather.weather_code);
-  const outlook = getOutlook(record);
+  const prediction = getOperationPrediction(record, model);
+  const leadDays = getLeadDays(record.valid_date, today);
   const article = document.createElement("article");
   article.className = "forecast-card";
   article.id = `date-${record.valid_date}`;
@@ -285,7 +350,13 @@ function createCard(record, today) {
   top.append(date, lead);
 
   const outlookPanel = document.createElement("div");
-  outlookPanel.className = `outlook${outlook.caution ? " caution" : ""}`;
+  outlookPanel.className = [
+    "outlook",
+    prediction.cancelled === true ? "caution" : "",
+    prediction.cancelled === null ? "unavailable" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const icon = document.createElement("span");
   icon.className = "weather-icon";
   icon.setAttribute("aria-hidden", "true");
@@ -293,9 +364,9 @@ function createCard(record, today) {
   const outlookText = document.createElement("div");
   const label = document.createElement("span");
   label.className = "outlook-label";
-  label.textContent = "STEP 2 · 天候条件の参考目安";
+  label.textContent = "試験モデルの運行見込み";
   const result = document.createElement("strong");
-  result.textContent = outlook.label;
+  result.textContent = prediction.label;
   outlookText.append(label, result);
   outlookPanel.append(icon, outlookText);
 
@@ -306,29 +377,38 @@ function createCard(record, today) {
   const metrics = document.createElement("dl");
   metrics.className = "weather-metrics";
   metrics.append(
-    createMetric("最高気温", weather.temperature_2m_max_c, "°C", 1),
-    createMetric("最大風速", weather.wind_speed_10m_max_kmh, "km/h", 1),
     createMetric("最大突風", weather.wind_gusts_10m_max_kmh, "km/h", 1),
     createMetric("降水量", weather.precipitation_sum_mm, "mm", 1),
-    createMetric("雨の時間", weather.precipitation_hours, "時間"),
   );
 
   const details = document.createElement("details");
   details.className = "card-detail";
   const detailSummary = document.createElement("summary");
-  detailSummary.textContent = "この日の目安について";
+  detailSummary.textContent = "予測と天気の詳細";
   const detailCopy = document.createElement("p");
   detailCopy.className = "detail-copy";
+  const leadNotice =
+    leadDays === model.validation.lead_days_nominal
+      ? ""
+      : `このモデルの過去検証は${model.validation.lead_days_nominal}日前予報のみで、${leadDays}日前の精度は未検証です。`;
   detailCopy.textContent =
-    `${outlook.explanation}。${record.valid_date}の気象予報をもとにした簡易表示です。` +
-    "風速は地上10mの予報値で、公式の運行基準や現地判断を示すものではありません。";
-  details.append(detailSummary, detailCopy);
+    `${prediction.explanation}。${leadNotice}` +
+    "この推定スコアは確率として較正されていないため、%表示していません。" +
+    "風速・突風は地上10mの予報値で、公式の運行基準や現地判断を示すものではありません。";
+  const detailedMetrics = document.createElement("dl");
+  detailedMetrics.className = "weather-metrics detail-metrics";
+  detailedMetrics.append(
+    createMetric("最高気温", weather.temperature_2m_max_c, "°C", 1),
+    createMetric("最大風速", weather.wind_speed_10m_max_kmh, "km/h", 1),
+    createMetric("雨の時間", weather.precipitation_hours, "時間"),
+  );
+  details.append(detailSummary, detailCopy, detailedMetrics);
 
   const action = document.createElement("div");
   action.className = "card-action";
   const actionStep = document.createElement("span");
   actionStep.className = "action-step";
-  actionStep.textContent = "STEP 3 · 公式サイトへ";
+  actionStep.textContent = "最終確認は公式サイトで";
   const officialLink = document.createElement("a");
   officialLink.className = "official-card-cta";
   officialLink.href = "https://osaka-balloon.jp/";
@@ -336,10 +416,10 @@ function createCard(record, today) {
   officialLink.rel = "noopener noreferrer";
   officialLink.setAttribute(
     "aria-label",
-    `${formatForecastDate(record.valid_date)}の予約・運行情報を公式サイトで確認`,
+    `${formatForecastDate(record.valid_date)}の運行情報を公式サイトで確認`,
   );
   officialLink.append(
-    document.createTextNode("公式サイトで予約・運行情報を確認"),
+    document.createTextNode("公式情報を確認"),
     Object.assign(document.createElement("span"), {
       textContent: "↗",
       ariaHidden: "true",
@@ -354,7 +434,7 @@ function createCard(record, today) {
   const actionNote = document.createElement("p");
   actionNote.className = "action-note";
   actionNote.textContent =
-    "このサイトでは予約・決済できません。予約方法や空き状況は公式サイトでご確認ください。";
+    "この予測は運行を保証しません。予約・運行情報は公式サイトでご確認ください。";
   action.append(actionStep, officialLink, actionNote);
 
   article.append(top, outlookPanel, summary, metrics, details, action);
@@ -388,15 +468,53 @@ async function fetchSnapshot() {
   throw lastError ?? new Error("Forecast data could not be loaded");
 }
 
+async function fetchModel() {
+  const response = await fetch(MODEL_PATH, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Operation model request failed with status ${response.status}`);
+  }
+  return validateModel(await response.json());
+}
+
+function renderModelDisclosure(model) {
+  const metrics = model.validation.metrics;
+  const baseline = model.validation.baseline_metrics;
+  elements.modelWarningSummary.textContent =
+    `14日先の過去検証は正答率${formatPercent(metrics.accuracy)} ` +
+    `（運休割合ベースライン${formatPercent(baseline.accuracy)}）。` +
+    `実際に運休した日の${formatPercent(metrics.false_negative_rate_cancelled)}を` +
+    "「運行寄り」と誤判定しています。1〜13日前の精度は未検証です。";
+
+  const details = [
+    `${model.validation.method}。検証対象は${model.validation.tested_rows}日、しきい値は${formatPercent(model.threshold)}です。`,
+    `運行日を「運休寄り」とする割合は${formatPercent(metrics.false_positive_rate_operated)}、運休日を「運行寄り」とする割合は${formatPercent(metrics.false_negative_rate_cancelled)}です。`,
+    `${model.training_data.provider}の${model.training_data.forecast_model}による${model.training_data.lead_days_nominal}日前予報${model.training_data.start_date}〜${model.training_data.end_date}の${model.training_data.rows}日分で学習しています。`,
+    "過去検証は14日前予報のみです。表示する1〜13日前の推定精度は未検証です。",
+    "運行ラベルには予約カレンダーの表示から推定した値を含み、確定した運行実績ではありません。",
+    "出力スコアは確率として較正されていません。推定を運行保証や安全判断に使わず、公式発表を確認してください。",
+  ];
+  elements.modelDetailsList.replaceChildren(
+    ...details.map((text) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }),
+  );
+}
+
 function updateFreshness(snapshot) {
   const fetchedAt = new Date(snapshot.fetched_at);
-  elements.updatedAt.textContent = `最終更新 ${formatSnapshotTime(snapshot.fetched_at)}（日本時間）`;
+  const runTime = snapshot.forecast_run_time
+    ? ` · 予報モデルrun ${formatSnapshotTime(snapshot.forecast_run_time)}`
+    : "";
+  elements.updatedAt.textContent =
+    `予報取得 ${formatSnapshotTime(snapshot.fetched_at)}（日本時間）${runTime}`;
   const ageHours = (Date.now() - fetchedAt.getTime()) / 3_600_000;
   elements.staleNotice.hidden =
     Number.isFinite(ageHours) && ageHours <= STALE_AFTER_HOURS;
 }
 
-function renderForecasts(snapshot) {
+function renderForecasts(snapshot, model) {
   const today = getTokyoDateString();
   const lastDate = addDays(today, MAX_FORECAST_LEAD_DAYS);
   const records = snapshot.records
@@ -412,8 +530,8 @@ function renderForecasts(snapshot) {
   elements.forecastList.replaceChildren();
   elements.emptyState.hidden = records.length > 0;
   elements.forecastCount.textContent = records.length
-    ? `${records.length}日分の予報`
-    : "表示できる予報はありません";
+    ? `${records.length}日分の運行見込み`
+    : "表示できる運行見込みはありません";
 
   const options = records.map((record) => {
     const option = document.createElement("option");
@@ -435,7 +553,7 @@ function renderForecasts(snapshot) {
     });
   });
   elements.forecastList.append(
-    ...records.map((record) => createCard(record, today)),
+    ...records.map((record) => createCard(record, today, model)),
   );
   if (analyticsConsentGranted) {
     observeForecastViews(today);
@@ -496,12 +614,16 @@ async function start() {
     trackFunnelEvent("official_status_click", { link_location: "hero" });
   });
   try {
-    const snapshot = await fetchSnapshot();
+    const [snapshot, model] = await Promise.all([
+      fetchSnapshot(),
+      fetchModel(),
+    ]);
     updateFreshness(snapshot);
-    renderForecasts(snapshot);
+    renderModelDisclosure(model);
+    renderForecasts(snapshot, model);
   } catch (error) {
     elements.errorState.hidden = false;
-    elements.forecastCount.textContent = "予報を表示できません";
+    elements.forecastCount.textContent = "運行見込みを表示できません";
     elements.emptyState.hidden = true;
     console.error("Could not display forecast data:", error);
   }

@@ -1,31 +1,31 @@
 {
   "snapshot_schema_version": "1.0.0",
-  "provider": "Open-Meteo Forecast API",
-  "provider_url": "https://open-meteo.com/en/docs",
-  "model": "best_match",
+  "provider": "Open-Meteo Single Runs API",
+  "provider_url": "https://open-meteo.com/en/docs/single-runs-api",
+  "model": "ecmwf_ifs",
   "coordinates": {
     "latitude": 34.5733,
     "longitude": 135.483
   },
   "timezone": "Asia/Tokyo",
-  "forecast_run_time": null,
+  "forecast_run_time": "2026-12-13T00:00:00Z",
   "forecast_available_at": null,
-  "fetched_at": "2026-12-13T14:45:08Z",
+  "fetched_at": "2026-12-13T15:20:29Z",
   "records": [
     {
       "valid_date": "2026-12-14",
       "valid_time_start": "2026-12-14T00:00:00+09:00",
       "valid_time_end": "2026-12-15T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 15,
       "weather": {
         "weather_code": 3,
-        "precipitation_sum_mm": 18.9,
-        "precipitation_hours": 10,
-        "temperature_2m_mean_c": 11.725,
-        "temperature_2m_max_c": 13.7,
-        "wind_speed_10m_max_kmh": 7.6,
-        "wind_gusts_10m_max_kmh": 32.8,
-        "wind_direction_10m_circular_mean_deg": 9
+        "precipitation_sum_mm": 11.9,
+        "precipitation_hours": 11,
+        "temperature_2m_mean_c": 12.088,
+        "temperature_2m_max_c": 15.1,
+        "wind_speed_10m_max_kmh": 13.4,
+        "wind_gusts_10m_max_kmh": 33.1,
+        "wind_direction_10m_circular_mean_deg": 33
       },
       "valid_hour_count": 24
     },
@@ -33,16 +33,16 @@
       "valid_date": "2026-12-15",
       "valid_time_start": "2026-12-15T00:00:00+09:00",
       "valid_time_end": "2026-12-16T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 39,
       "weather": {
         "weather_code": 1,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 9.1,
-        "temperature_2m_max_c": 10.9,
-        "wind_speed_10m_max_kmh": 7.9,
-        "wind_gusts_10m_max_kmh": 31.0,
-        "wind_direction_10m_circular_mean_deg": 11
+        "temperature_2m_mean_c": 9.083,
+        "temperature_2m_max_c": 11.3,
+        "wind_speed_10m_max_kmh": 10.7,
+        "wind_gusts_10m_max_kmh": 28.8,
+        "wind_direction_10m_circular_mean_deg": 30
       },
       "valid_hour_count": 24
     },
@@ -50,15 +50,15 @@
       "valid_date": "2026-12-16",
       "valid_time_start": "2026-12-16T00:00:00+09:00",
       "valid_time_end": "2026-12-17T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 63,
       "weather": {
-        "weather_code": 1,
+        "weather_code": 0,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 7.55,
+        "temperature_2m_mean_c": 7.987,
         "temperature_2m_max_c": 11.9,
-        "wind_speed_10m_max_kmh": 9.4,
-        "wind_gusts_10m_max_kmh": 23.4,
+        "wind_speed_10m_max_kmh": 8.3,
+        "wind_gusts_10m_max_kmh": 17.6,
         "wind_direction_10m_circular_mean_deg": 75
       },
       "valid_hour_count": 24
@@ -67,16 +67,16 @@
       "valid_date": "2026-12-17",
       "valid_time_start": "2026-12-17T00:00:00+09:00",
       "valid_time_end": "2026-12-18T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 87,
       "weather": {
-        "weather_code": 51,
-        "precipitation_sum_mm": 15.8,
-        "precipitation_hours": 14,
-        "temperature_2m_mean_c": 9.987,
-        "temperature_2m_max_c": 13.1,
-        "wind_speed_10m_max_kmh": 21.1,
-        "wind_gusts_10m_max_kmh": 45.4,
-        "wind_direction_10m_circular_mean_deg": 63
+        "weather_code": 53,
+        "precipitation_sum_mm": 15.51,
+        "precipitation_hours": 18,
+        "temperature_2m_mean_c": 10.679,
+        "temperature_2m_max_c": 14.0,
+        "wind_speed_10m_max_kmh": 19.5,
+        "wind_gusts_10m_max_kmh": 44.2,
+        "wind_direction_10m_circular_mean_deg": 23
       },
       "valid_hour_count": 24
     },
@@ -84,16 +84,16 @@
       "valid_date": "2026-12-18",
       "valid_time_start": "2026-12-18T00:00:00+09:00",
       "valid_time_end": "2026-12-19T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 111,
       "weather": {
         "weather_code": 0,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 10.742,
-        "temperature_2m_max_c": 12.7,
-        "wind_speed_10m_max_kmh": 16.9,
-        "wind_gusts_10m_max_kmh": 44.3,
-        "wind_direction_10m_circular_mean_deg": 272
+        "temperature_2m_mean_c": 10.442,
+        "temperature_2m_max_c": 12.8,
+        "wind_speed_10m_max_kmh": 11.9,
+        "wind_gusts_10m_max_kmh": 42.5,
+        "wind_direction_10m_circular_mean_deg": 252
       },
       "valid_hour_count": 24
     },
@@ -101,16 +101,16 @@
       "valid_date": "2026-12-19",
       "valid_time_start": "2026-12-19T00:00:00+09:00",
       "valid_time_end": "2026-12-20T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 135,
       "weather": {
-        "weather_code": 51,
-        "precipitation_sum_mm": 2.8,
+        "weather_code": 0,
+        "precipitation_sum_mm": 3.14,
         "precipitation_hours": 8,
-        "temperature_2m_mean_c": 8.954,
-        "temperature_2m_max_c": 12.8,
+        "temperature_2m_mean_c": 9.362,
+        "temperature_2m_max_c": 12.9,
         "wind_speed_10m_max_kmh": 11.8,
-        "wind_gusts_10m_max_kmh": 24.1,
-        "wind_direction_10m_circular_mean_deg": 85
+        "wind_gusts_10m_max_kmh": 24.3,
+        "wind_direction_10m_circular_mean_deg": 80
       },
       "valid_hour_count": 24
     },
@@ -118,15 +118,15 @@
       "valid_date": "2026-12-20",
       "valid_time_start": "2026-12-20T00:00:00+09:00",
       "valid_time_end": "2026-12-21T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 159,
       "weather": {
         "weather_code": 80,
-        "precipitation_sum_mm": 29.0,
-        "precipitation_hours": 16,
-        "temperature_2m_mean_c": 10.817,
+        "precipitation_sum_mm": 28.96,
+        "precipitation_hours": 24,
+        "temperature_2m_mean_c": 10.8,
         "temperature_2m_max_c": 13.0,
         "wind_speed_10m_max_kmh": 16.0,
-        "wind_gusts_10m_max_kmh": 54.0,
+        "wind_gusts_10m_max_kmh": 54.1,
         "wind_direction_10m_circular_mean_deg": 338
       },
       "valid_hour_count": 24
@@ -135,14 +135,14 @@
       "valid_date": "2026-12-21",
       "valid_time_start": "2026-12-21T00:00:00+09:00",
       "valid_time_end": "2026-12-22T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 183,
       "weather": {
-        "weather_code": 1,
-        "precipitation_sum_mm": 0.0,
-        "precipitation_hours": 0,
-        "temperature_2m_mean_c": 11.329,
+        "weather_code": 51,
+        "precipitation_sum_mm": 0.24,
+        "precipitation_hours": 10,
+        "temperature_2m_mean_c": 11.296,
         "temperature_2m_max_c": 12.6,
-        "wind_speed_10m_max_kmh": 18.2,
+        "wind_speed_10m_max_kmh": 18.3,
         "wind_gusts_10m_max_kmh": 50.8,
         "wind_direction_10m_circular_mean_deg": 276
       },
@@ -152,15 +152,15 @@
       "valid_date": "2026-12-22",
       "valid_time_start": "2026-12-22T00:00:00+09:00",
       "valid_time_end": "2026-12-23T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 207,
       "weather": {
         "weather_code": 0,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 8.467,
+        "temperature_2m_mean_c": 8.454,
         "temperature_2m_max_c": 12.0,
         "wind_speed_10m_max_kmh": 8.6,
-        "wind_gusts_10m_max_kmh": 24.5,
+        "wind_gusts_10m_max_kmh": 24.3,
         "wind_direction_10m_circular_mean_deg": 75
       },
       "valid_hour_count": 24
@@ -169,12 +169,12 @@
       "valid_date": "2026-12-23",
       "valid_time_start": "2026-12-23T00:00:00+09:00",
       "valid_time_end": "2026-12-24T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 231,
       "weather": {
         "weather_code": 45,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 8.088,
+        "temperature_2m_mean_c": 8.071,
         "temperature_2m_max_c": 12.8,
         "wind_speed_10m_max_kmh": 5.3,
         "wind_gusts_10m_max_kmh": 16.6,
@@ -186,15 +186,15 @@
       "valid_date": "2026-12-24",
       "valid_time_start": "2026-12-24T00:00:00+09:00",
       "valid_time_end": "2026-12-25T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 255,
       "weather": {
         "weather_code": 3,
-        "precipitation_sum_mm": 6.0,
+        "precipitation_sum_mm": 5.92,
         "precipitation_hours": 14,
-        "temperature_2m_mean_c": 7.817,
+        "temperature_2m_mean_c": 7.783,
         "temperature_2m_max_c": 10.3,
         "wind_speed_10m_max_kmh": 8.9,
-        "wind_gusts_10m_max_kmh": 22.3,
+        "wind_gusts_10m_max_kmh": 22.2,
         "wind_direction_10m_circular_mean_deg": 88
       },
       "valid_hour_count": 24
@@ -203,16 +203,16 @@
       "valid_date": "2026-12-25",
       "valid_time_start": "2026-12-25T00:00:00+09:00",
       "valid_time_end": "2026-12-26T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 279,
       "weather": {
-        "weather_code": 53,
-        "precipitation_sum_mm": 7.8,
-        "precipitation_hours": 16,
-        "temperature_2m_mean_c": 11.146,
+        "weather_code": 51,
+        "precipitation_sum_mm": 8.54,
+        "precipitation_hours": 24,
+        "temperature_2m_mean_c": 11.138,
         "temperature_2m_max_c": 12.7,
         "wind_speed_10m_max_kmh": 16.2,
-        "wind_gusts_10m_max_kmh": 42.1,
-        "wind_direction_10m_circular_mean_deg": 225
+        "wind_gusts_10m_max_kmh": 42.0,
+        "wind_direction_10m_circular_mean_deg": 226
       },
       "valid_hour_count": 24
     },
@@ -220,16 +220,16 @@
       "valid_date": "2026-12-26",
       "valid_time_start": "2026-12-26T00:00:00+09:00",
       "valid_time_end": "2026-12-27T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 303,
       "weather": {
-        "weather_code": 0,
-        "precipitation_sum_mm": 0.0,
-        "precipitation_hours": 0,
-        "temperature_2m_mean_c": 7.321,
+        "weather_code": 51,
+        "precipitation_sum_mm": 0.3,
+        "precipitation_hours": 10,
+        "temperature_2m_mean_c": 7.296,
         "temperature_2m_max_c": 10.8,
         "wind_speed_10m_max_kmh": 24.4,
-        "wind_gusts_10m_max_kmh": 63.0,
-        "wind_direction_10m_circular_mean_deg": 286
+        "wind_gusts_10m_max_kmh": 62.9,
+        "wind_direction_10m_circular_mean_deg": 287
       },
       "valid_hour_count": 24
     },
@@ -237,33 +237,16 @@
       "valid_date": "2026-12-27",
       "valid_time_start": "2026-12-27T00:00:00+09:00",
       "valid_time_end": "2026-12-28T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
+      "forecast_lead_time_hours_start": 327,
       "weather": {
         "weather_code": 0,
         "precipitation_sum_mm": 0.0,
         "precipitation_hours": 0,
-        "temperature_2m_mean_c": 7.433,
+        "temperature_2m_mean_c": 7.413,
         "temperature_2m_max_c": 9.7,
         "wind_speed_10m_max_kmh": 18.3,
         "wind_gusts_10m_max_kmh": 50.0,
         "wind_direction_10m_circular_mean_deg": 277
-      },
-      "valid_hour_count": 24
-    },
-    {
-      "valid_date": "2026-12-28",
-      "valid_time_start": "2026-12-28T00:00:00+09:00",
-      "valid_time_end": "2026-12-29T00:00:00+09:00",
-      "forecast_lead_time_hours_start": null,
-      "weather": {
-        "weather_code": 3,
-        "precipitation_sum_mm": 0.0,
-        "precipitation_hours": 0,
-        "temperature_2m_mean_c": 7.433,
-        "temperature_2m_max_c": 8.8,
-        "wind_speed_10m_max_kmh": 26.3,
-        "wind_gusts_10m_max_kmh": 34.6,
-        "wind_direction_10m_circular_mean_deg": 257
       },
       "valid_hour_count": 24
     }
@@ -274,9 +257,13 @@
       "reason": "Expected 24 hourly forecasts for 2026-12-13, found 15"
     },
     {
+      "valid_date": "2026-12-28",
+      "reason": "precipitation contains missing values for 2026-12-28"
+    },
+    {
       "valid_date": "2026-12-29",
       "reason": "Expected 24 hourly forecasts for 2026-12-29, found 9"
     }
   ],
-  "note": "The API returns a continuously updated best-match forecast without a specific run initialization time. fetched_at is the retrieval time. Incomplete JST days are omitted."
+  "note": "ECMWF IFS single run. fetched_at is the retrieval time; forecast_run_time is the model initialization time. Incomplete JST days are omitted."
 }

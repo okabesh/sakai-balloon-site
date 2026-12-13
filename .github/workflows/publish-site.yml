@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "styles.css"
       - "app.js"
+      - "operation_model.json"
       - "data/current_forecast.json"
       - "src/**"
       - ".github/workflows/publish-site.yml"
@@ -62,7 +63,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist/data
-          cp index.html styles.css app.js dist/
+          cp index.html styles.css app.js operation_model.json dist/
           cp data/current_forecast.json dist/data/current_forecast.json
 
       - name: Upload website

@@ -120,7 +120,7 @@ p {
 
 h1 {
   margin-bottom: 16px;
-  font-size: clamp(2rem, 4vw, 3.35rem);
+  font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 750;
   letter-spacing: 0.035em;
   line-height: 1.38;
@@ -167,33 +167,6 @@ h1 {
   font-weight: 700;
 }
 
-.journey-steps {
-  margin: 0 0 54px;
-}
-
-.journey-steps ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.journey-steps li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--white);
-  padding: 12px 14px;
-  color: var(--green-dark);
-  font-size: 0.79rem;
-  font-weight: 700;
-}
-
-.journey-steps li span,
 .step-tag {
   color: #749582;
   font-family: Georgia, serif;
@@ -404,6 +377,45 @@ h1 {
   color: #754d25;
 }
 
+.model-warning {
+  margin-bottom: 18px;
+  border: 1px solid #e4c59c;
+  border-radius: 12px;
+  background: #fff8ee;
+  padding: 14px 16px;
+  color: #684927;
+  font-size: 0.8rem;
+  line-height: 1.75;
+}
+
+.model-warning > strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #684927;
+}
+
+.model-warning p {
+  margin: 0;
+}
+
+.model-details {
+  margin-top: 8px;
+  border-top: 1px solid #ead8c1;
+  padding-top: 8px;
+}
+
+.model-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.model-details ul {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
 .error-state {
   display: grid;
   gap: 4px;
@@ -452,8 +464,8 @@ select {
 
 .forecast-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .forecast-card {
@@ -461,7 +473,7 @@ select {
   border: 1px solid var(--line);
   border-radius: 15px;
   background: var(--white);
-  padding: 18px;
+  padding: 12px;
   box-shadow: 0 4px 16px rgb(26 64 52 / 3%);
   scroll-margin-top: 20px;
 }
@@ -481,7 +493,7 @@ select {
 .card-top {
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 15px;
+  margin-bottom: 10px;
 }
 
 .card-date {
@@ -492,7 +504,7 @@ select {
 
 .date-number {
   color: var(--green);
-  font-size: 1.3rem;
+  font-size: 1.05rem;
   letter-spacing: -0.04em;
 }
 
@@ -501,27 +513,31 @@ select {
   background: #f0f4f1;
   padding: 4px 8px;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   white-space: nowrap;
 }
 
 .outlook {
-  min-height: 66px;
-  gap: 12px;
-  margin-bottom: 14px;
+  min-height: 58px;
+  gap: 7px;
+  margin-bottom: 10px;
   border-radius: 11px;
   background: var(--mint);
-  padding: 11px 13px;
+  padding: 8px;
 }
 
 .outlook.caution {
   background: var(--amber-bg);
 }
 
+.outlook.unavailable {
+  background: #edf0ee;
+}
+
 .weather-icon {
-  width: 34px;
-  flex: 0 0 34px;
-  font-size: 1.65rem;
+  width: 26px;
+  flex: 0 0 26px;
+  font-size: 1.3rem;
   line-height: 1;
   text-align: center;
 }
@@ -530,12 +546,13 @@ select {
   display: block;
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.55rem;
+  line-height: 1.35;
 }
 
 .outlook strong {
   color: var(--green-dark);
-  font-size: 1.03rem;
+  font-size: 0.84rem;
 }
 
 .outlook.caution strong {
@@ -543,36 +560,36 @@ select {
 }
 
 .weather-description {
-  min-height: 1.5em;
-  margin-bottom: 13px;
-  font-size: 0.82rem;
+  min-height: 2.5em;
+  margin-bottom: 8px;
+  font-size: 0.7rem;
   font-weight: 700;
 }
 
 .weather-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
   margin: 0;
   border-top: 1px solid var(--line);
-  padding-top: 13px;
+  padding-top: 8px;
 }
 
 .weather-metrics dt {
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 0.67rem;
+  font-size: 0.58rem;
 }
 
 .weather-metrics dd {
   margin: 0;
-  font-size: 0.91rem;
+  font-size: 0.72rem;
   font-weight: 750;
   white-space: nowrap;
 }
 
 .weather-metrics dd small {
-  font-size: 0.69rem;
+  font-size: 0.58rem;
   font-weight: 500;
 }
 
@@ -580,6 +597,10 @@ select {
   margin-top: 13px;
   border-top: 1px solid var(--line);
   padding-top: 10px;
+}
+
+.detail-metrics {
+  margin-top: 10px;
 }
 
 .card-action {
@@ -593,22 +614,22 @@ select {
 
 .action-step {
   color: #749582;
-  font-size: 0.67rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .official-card-cta {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 36px;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 6px;
   border-radius: 8px;
   background: var(--green-dark);
-  padding: 0 14px;
+  padding: 0 8px;
   color: var(--white);
-  font-size: 0.77rem;
+  font-size: 0.64rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -621,7 +642,7 @@ select {
 .action-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.69rem;
+  font-size: 0.6rem;
   line-height: 1.7;
 }
 
@@ -846,22 +867,11 @@ select {
 
 @media (max-width: 800px) {
   .forecast-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .journey-steps ol {
-    gap: 8px;
-  }
-
-  .journey-steps li {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 6px;
-    padding: 11px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .hero {
-    min-height: 340px;
+    min-height: 370px;
     grid-template-columns: 1fr;
     padding: 40px 6%;
   }
@@ -911,7 +921,7 @@ select {
   }
 
   .hero {
-    min-height: 360px;
+    min-height: 390px;
     border-radius: 16px;
     padding: 32px 22px;
   }
@@ -940,8 +950,8 @@ select {
   }
 
   .hero-art {
-    inset: 0 0 0 37%;
-    opacity: 0.52;
+    inset: 0 0 0 55%;
+    opacity: 0.3;
   }
 
   .balloon {
@@ -959,23 +969,8 @@ select {
   }
 
   .notice {
-    margin: 16px 0 43px;
+    margin: 16px 0 26px;
     padding: 13px;
-  }
-
-  .journey-steps {
-    margin-bottom: 40px;
-  }
-
-  .journey-steps ol {
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
-
-  .journey-steps li {
-    align-items: center;
-    flex-direction: row;
-    padding: 9px 12px;
   }
 
   .notice p {
@@ -1004,12 +999,12 @@ select {
   }
 
   .forecast-grid {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .forecast-card {
-    padding: 16px;
+    padding: 10px;
   }
 
   .about-section {
