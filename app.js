@@ -7,7 +7,7 @@ const MAX_FORECAST_LEAD_DAYS = 14;
 const STALE_AFTER_HOURS = 12;
 const GUST_CAUTION_KMH = 28.8;
 const GA_MEASUREMENT_ID = "G-JT5KG0WJR9";
-const ANALYTICS_CONSENT_KEY = "sakai-analytics-consent";
+const ANALYTICS_CONSENT_KEY = "sakai-ga4-analytics-consent-v1";
 
 window.dataLayer = window.dataLayer || [];
 let analyticsConsentGranted = false;
