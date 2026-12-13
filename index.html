@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="おおさか堺バルーン周辺の天気予報と、開催期待度の参考目安を確認できます。"
+    >
+    <meta name="theme-color" content="#f5f8f6">
+    <title>おおさか堺バルーン 開催見込み</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="ページの先頭へ">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>SAKAI SKY GUIDE</span>
+      </a>
+      <span class="independent-label">非公式・参考情報</span>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow">OSAKA SAKAI BALLOON</p>
+          <h1 id="page-title">空のようすから、<br>お出かけの予定を。</h1>
+          <p class="hero-description">
+            おおさか堺バルーン周辺の天気予報と、開催期待度の参考目安をお届けします。
+          </p>
+          <a
+            class="official-link"
+            href="https://osaka-balloon.jp/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            公式サイトで運行状況・予約を確認
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="cloud cloud-back"></div>
+          <div class="cloud cloud-front"></div>
+          <div class="balloon">
+            <div class="balloon-envelope"></div>
+            <div class="balloon-ropes"></div>
+            <div class="balloon-basket"></div>
+          </div>
+          <div class="horizon"></div>
+        </div>
+      </section>
+
+      <section class="notice" aria-label="大切なお知らせ">
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <p>
+          <strong>運行の確定情報ではありません。</strong>
+          このサイトは第三者による試験的な参考情報です。実際の開催・運休は必ず
+          <a href="https://osaka-balloon.jp/" target="_blank" rel="noopener noreferrer">公式発表</a>
+          をご確認ください。
+        </p>
+      </section>
+
+      <section class="forecast-section" aria-labelledby="forecast-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SAKAI, OSAKA · 14-DAY OUTLOOK</p>
+            <h2 id="forecast-title">これからの空模様</h2>
+          </div>
+          <div class="updated" id="updated-at" aria-live="polite">予報を読み込み中…</div>
+        </div>
+
+        <div class="stale-notice" id="stale-notice" role="status" hidden>
+          予報データの更新から時間が経っています。最新の予報は気象サービスや公式情報でご確認ください。
+        </div>
+        <div class="error-state" id="error-state" role="alert" hidden>
+          <strong>予報データを読み込めませんでした。</strong>
+          <span>時間をおいて再度ご確認ください。開催の判断は公式発表をご確認ください。</span>
+        </div>
+
+        <div class="forecast-toolbar">
+          <p class="forecast-count" id="forecast-count">予報を準備しています</p>
+          <label class="date-jump">
+            日付を選ぶ
+            <select id="date-select" disabled>
+              <option value="">予報を読み込み中…</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="forecast-grid" id="forecast-list" aria-live="polite"></div>
+        <p class="empty-state" id="empty-state" hidden>
+          表示できる予報がありません。最新の予報が取得されるまでお待ちください。
+        </p>
+      </section>
+
+      <section class="about-section" aria-labelledby="about-title">
+        <div class="about-heading">
+          <p class="eyebrow">HOW TO READ</p>
+          <h2 id="about-title">このページの見方</h2>
+        </div>
+        <div class="about-grid">
+          <article>
+            <span class="about-number">01</span>
+            <h3>開催期待度は簡易目安</h3>
+            <p>
+              14日前モデルはバックテストで基準未達のため、このページでは使用していません。
+              雨の予報、または最大突風が28.8km/h以上の場合を「注意あり」とする
+              簡易ルールです。確率ではなく、検証済みの運行予測でもありません。
+            </p>
+          </article>
+          <article>
+            <span class="about-number">02</span>
+            <h3>風の数値は地上10m</h3>
+            <p>
+              表示する風速・突風は気象予報の地上10mの値です。公式案内の地上30m基準とは異なり、
+              現地の突風・雷・霧なども反映できません。
+            </p>
+          </article>
+          <article>
+            <span class="about-number">03</span>
+            <h3>先の日ほど変わります</h3>
+            <p>
+              予報は更新されるたびに変わることがあります。特に日数が先の予報は、
+              直前の公式案内とあわせてご確認ください。
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <p class="footer-brand">SAKAI SKY GUIDE</p>
+        <p>おおさか堺バルーンの非公式・試験的な参考情報サイトです。</p>
+      </div>
+      <div class="footer-sources">
+        <p>
+          Weather data:
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+          · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+        </p>
+        <p>最終的な運行判断は、必ず公式サイトの発表をご確認ください。</p>
+      </div>
+    </footer>
+  </body>
+</html>
