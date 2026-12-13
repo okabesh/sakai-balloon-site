@@ -37,15 +37,12 @@ evaluation datasets.
 
 ## Funnel event hooks
 
-The page pushes `site_visit`, `forecast_date_selected`,
-`forecast_date_viewed`, `official_site_click`, and `official_status_click`
-events to `window.dataLayer` only after explicit analytics consent. Google Tag
-Manager (`GTM-WFSK3WJ5`) is loaded only after consent, and the choice is stored
-in local storage. A visit before consent is not recorded; a visit is recorded
-when the visitor consents or on later visits with saved consent. A forecast
-card view is counted after at least half of the card remains visible for one
-second. GA4 event tags and their destination must be configured in the GTM
-container; verify that configuration before treating events as analytics data.
-Event parameters include the selected date and lead days, not names or contact
-details. Google may also process technical data according to its privacy
-policy.
+Google Analytics 4 (`G-JT5KG0WJR9`) loads only after explicit analytics
+consent. The choice is stored in local storage and can be changed from the
+footer. A `page_view` before consent is not recorded; one is sent when consent
+is granted or on later visits with saved consent. Custom events are
+`forecast_date_selected`, `forecast_date_viewed`, `official_site_click`, and
+`official_status_click`. A forecast card view is counted after at least half
+of the card remains visible for one second. Custom event parameters include
+the selected date and lead days, not names or contact details. Google may also
+process technical data according to its privacy policy.

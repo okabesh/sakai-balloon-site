@@ -6,15 +6,19 @@ const FORECAST_PATHS = window.location.pathname.includes("/site/")
 const MAX_FORECAST_LEAD_DAYS = 14;
 const STALE_AFTER_HOURS = 12;
 const GUST_CAUTION_KMH = 28.8;
-const GTM_CONTAINER_ID = "GTM-WFSK3WJ5";
+const GA_MEASUREMENT_ID = "G-JT5KG0WJR9";
 const ANALYTICS_CONSENT_KEY = "sakai-analytics-consent";
 
 window.dataLayer = window.dataLayer || [];
 let analyticsConsentGranted = false;
-let tagManagerLoaded = false;
+let googleTagLoaded = false;
 let forecastViewObserver;
 const forecastViewTimers = new WeakMap();
 const viewedForecastCards = new WeakSet();
+
+window.gtag = function () {
+  window.dataLayer.push(arguments);
+};
 
 const WEATHER_LABELS = {
   0: ["快晴", "☀️"],
@@ -61,21 +65,22 @@ function trackFunnelEvent(event, parameters) {
   if (!analyticsConsentGranted) {
     return;
   }
-  window.dataLayer.push({ event, ...parameters });
+  window.gtag("event", event, parameters);
 }
 
-function loadTagManager() {
-  if (tagManagerLoaded) {
+function loadGoogleTag() {
+  if (googleTagLoaded) {
     return;
   }
-  tagManagerLoaded = true;
-  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  googleTagLoaded = true;
+  window.gtag("js", new Date());
+  window.gtag("config", GA_MEASUREMENT_ID);
   const script = document.createElement("script");
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   script.addEventListener("error", () => {
-    tagManagerLoaded = false;
-    console.error("Could not load Google Tag Manager.");
+    googleTagLoaded = false;
+    console.error("Could not load Google Analytics.");
   });
   document.head.append(script);
 }
@@ -108,21 +113,17 @@ function initializeAnalyticsConsent() {
   analyticsConsentGranted = savedConsent === "granted";
   banner.hidden = savedConsent === "granted" || savedConsent === "denied";
   if (analyticsConsentGranted) {
-    loadTagManager();
+    loadGoogleTag();
   }
 
   acceptButton.addEventListener("click", () => {
-    const wasGranted = analyticsConsentGranted;
     saveAnalyticsConsent(true);
     banner.hidden = true;
-    loadTagManager();
-    if (!wasGranted) {
-      trackFunnelEvent("site_visit", { page_path: window.location.pathname });
-    }
+    loadGoogleTag();
     observeForecastViews(getTokyoDateString());
   });
   rejectButton.addEventListener("click", () => {
-    const shouldReload = tagManagerLoaded;
+    const shouldReload = googleTagLoaded;
     saveAnalyticsConsent(false);
     banner.hidden = true;
     if (shouldReload) {
@@ -491,7 +492,6 @@ function observeForecastViews(today) {
 
 async function start() {
   initializeAnalyticsConsent();
-  trackFunnelEvent("site_visit", { page_path: window.location.pathname });
   document.querySelector("#hero-official-link")?.addEventListener("click", () => {
     trackFunnelEvent("official_status_click", { link_location: "hero" });
   });
