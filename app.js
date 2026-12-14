@@ -538,7 +538,7 @@ function renderModelDisclosure(model) {
     `14日先の過去検証は正答率${formatPercent(metrics.accuracy)} ` +
     `（運休割合ベースライン${formatPercent(baseline.accuracy)}）。` +
     `実際に運休した日の${formatPercent(metrics.false_negative_rate_cancelled)}を` +
-    "を開催側に誤判定しています。1〜13日前の精度は未検証です。";
+    "開催側に誤判定しています。1〜13日前の精度は未検証です。";
 
   const details = [
     `${model.validation.method}。検証対象は${model.validation.tested_rows}日、しきい値は${formatPercent(model.threshold)}です。`,
