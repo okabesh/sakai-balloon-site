@@ -1,68 +1,40 @@
-# Instagram forecast automation
+# Instagram予報自動投稿
 
-The public site workflow generates one JPEG with the next 14 days of forecast
-and publishes it to Instagram at 07:00 Japan time. GitHub Actions scheduled
-workflows can start later than the requested minute, so 07:00 is an intended
-schedule, not a guaranteed delivery time.
+GitHub Actionsで毎朝7時（日本時間）に、今後14日間の予報画像を生成し、Instagramへ投稿します。Actionsの予約実行は指定時刻より遅れる場合があるため、7時ちょうどの投稿を保証するものではありません。
 
-## Posting flow
+## 投稿の流れ
 
-1. The scheduled site workflow captures the current ECMWF IFS forecast.
-2. It creates a 1080 x 1350 JPEG with the daily weather and "飛ぶ期待度:
-   高め／中程度／低め" for 14 days.
-3. GitHub Pages deploys the JPEG at a date-specific public URL.
-4. After deployment, the workflow creates an Instagram media container and
-   publishes it with the Instagram Graph API.
-5. The successful Japan date is recorded in
-   `data/instagram_last_posted_date.txt` so a rerun does not normally post the
-   same date twice.
+1. 定期実行で最新のECMWF IFS予報を取得します。
+2. 日ごとの天気と「飛ぶ期待度：高め／中程度／低め」をまとめた1080×1350ピクセルのJPEG画像を生成します。
+3. GitHub Pagesで画像を公開します。
+4. Instagram Graph APIでメディアを作成し、投稿します。
+5. 投稿が成功した日本の日付を`data/instagram_last_posted_date.txt`に記録し、同じ日の再実行による重複投稿を抑止します。
 
-The image identifies the scores as relative experimental model categories,
-not probabilities or confirmed operation information. It includes the
-14-day backtest accuracy and a reminder to check the official site.
+画像とキャプションでは、期待度が確率ではなく、試験モデルによる相対評価であることを説明します。過去検証の精度と、公式発表を確認する案内も表示します。
 
-## Required Instagram setup
+## InstagramアカウントとAPIの設定
 
-The connected Instagram professional account and Facebook Page are assumed to
-be ready. For Instagram API with Facebook Login:
+連携済みのInstagramプロアカウントとFacebookページを使用する前提です。Facebook Loginを使う場合は、以下を設定してください。
 
-1. Create or configure a Meta developer app with Facebook Login for Business.
-2. Authorize the connected Page/account with `instagram_basic`,
-   `instagram_content_publish`, `pages_show_list`, and
-   `pages_read_engagement`. Meta may require app review or Page Publishing
-   Authorization depending on the app and Page.
-3. Get the Instagram professional account ID from the Page's
-   `instagram_business_account` field.
-4. Use a long-lived Page access token. Meta documents that these tokens do not
-   have a fixed expiration date, but they can be invalidated if account or
-   Page access changes.
-5. Add these values under the repository's **Settings → Secrets and variables
-   → Actions → New repository secret**:
-   - `INSTAGRAM_USER_ID`: Instagram professional account ID.
-   - `INSTAGRAM_ACCESS_TOKEN`: Page access token with the required permissions.
+1. Meta開発者アプリでFacebook Login for Businessを設定します。
+2. 連携ページ／アカウントに`instagram_basic`、`instagram_content_publish`、`pages_show_list`、`pages_read_engagement`の権限を許可します。アプリやページの状態によっては、Metaのアプリレビューまたはページ公開の認証が必要です。
+3. ページの`instagram_business_account`フィールドからInstagramプロアカウントIDを取得します。
+4. 必要な権限を持つ長期ページアクセストークンを用意します。固定の有効期限がない場合でも、アカウントやページのアクセス権変更などで無効になることがあります。
+5. GitHubリポジトリの **Settings → Secrets and variables → Actions → New repository secret** で、次のシークレットを登録します。
+   - `INSTAGRAM_USER_ID`：InstagramプロアカウントID
+   - `INSTAGRAM_ACCESS_TOKEN`：必要な権限を持つページアクセストークン
 
-Never commit or paste the access token into source code, issues, or chat. If
-the secret is missing, the scheduled workflow publishes the site but skips the
-Instagram post with a visible workflow notice. If publishing fails, inspect the
-workflow log and fix the Meta permission/token issue before retrying.
+アクセストークンをソースコード、Issue、チャットに貼り付けたり、コミットしたりしないでください。シークレットが未設定の場合、サイトは公開されますがInstagram投稿はスキップされ、Actionsの実行結果に通知されます。投稿に失敗した場合はActionsのログを確認し、Metaの権限やトークンを修正してから再実行してください。
 
-## Manual check
+## 手動実行と確認
 
-Use the repository's **Actions → Publish balloon website → Run workflow** to
-check the site deployment. Manual runs do not post to Instagram; social posting
-is restricted to the 07:00 JST schedule.
+リポジトリの **Actions → Publish balloon website → Run workflow** から、サイトの更新を手動確認できます。手動実行ではInstagramに投稿しません。Instagram投稿は毎朝7時（日本時間）の定期実行に限定しています。
 
-## Limitations
+## 注意事項
 
-- The API requires a JPEG hosted at a public URL when the post is submitted.
-- The image is re-created each morning from the latest forecast. Forecasts and
-  model categories can change.
-- A model score is not a calibrated probability. The labels are an experimental
-  relative score grouping: cancellation score below 0.4 is "高め", 0.4 to below
-  0.6 is "中程度", and 0.6 or higher is "低め".
-- The website and Instagram are unofficial. The operator's official
-  announcement is the source of truth for operation status.
+- 投稿時にInstagramが取得できるよう、JPEG画像は公開URLで配信する必要があります。
+- 画像は毎朝、最新の予報から作り直します。予報や期待度は更新により変わる場合があります。
+- モデルのスコアは確率として較正されていません。「高め」は運休スコア0.4未満、「中程度」は0.4以上0.6未満、「低め」は0.6以上の相対評価区分です。
+- サイトとInstagramは非公式の試験的な情報です。運行状況は必ず運営者の公式発表をご確認ください。
 
-References: [Instagram Content Publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing),
-[Instagram media endpoint](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media),
-[Long-lived Facebook access tokens](https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived).
+参考資料：[Instagramコンテンツ公開](https://developers.facebook.com/documentation/instagram-platform/content-publishing)、[Instagramメディアエンドポイント](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media)、[長期Facebookアクセストークン](https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived)

@@ -128,12 +128,12 @@ def build_caption(records: list[dict[str, Any]], site_url: str) -> str:
     first_date = date.fromisoformat(records[0]["valid_date"])
     last_date = date.fromisoformat(records[-1]["valid_date"])
     return (
-        f"【堺の気球、14日間の予報】\n"
+        f"【堺の気球｜14日間の予報】\n"
         f"{first_date.month}/{first_date.day}〜{last_date.month}/{last_date.day}の"
         "「飛ぶ期待度」をまとめました。\n"
-        "高め・中程度・低めは試験モデルの相対スコア区分で、開催確率や"
-        "運行確定情報ではありません。最新の予報と運行情報をご確認ください。\n"
-        f"詳しくはサイトへ: {site_url}\n"
+        "「高め・中程度・低め」は試験モデルによる相対評価です。"
+        "開催確率や運行の確定情報ではありません。\n"
+        f"最新の予報はこちら：{site_url}\n"
         "#おおさか堺バルーン #堺観光 #大阪観光 #気球"
     )
 
@@ -164,7 +164,7 @@ def draw_forecast_image(
         "footer": find_font(font_path, 17),
     }
 
-    draw.text((60, 55), "OSAKA SAKAI BALLOON · 14-DAY OUTLOOK",
+    draw.text((60, 55), "おおさか堺バルーン｜14日間の予報",
               font=fonts["brand"], fill=COLORS["green"])
     draw.text((60, 92), "飛ぶ予報", font=fonts["title"], fill=COLORS["ink"])
     draw.text(
@@ -287,7 +287,7 @@ def draw_forecast_image(
         )
     draw.text(
         (60, 1196),
-        "予報データ: Open-Meteo · 風速・突風は地上10mの値",
+        "予報データ：Open-Meteo · 風速・突風は地上10mの値",
         font=fonts["footer"],
         fill=COLORS["muted"],
     )
