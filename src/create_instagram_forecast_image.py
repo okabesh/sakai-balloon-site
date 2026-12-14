@@ -29,10 +29,16 @@ JST = ZoneInfo("Asia/Tokyo")
 IMAGE_SIZE = (1080, 1350)
 WEEKDAYS = ("月", "火", "水", "木", "金", "土", "日")
 COLORS = {
-    "background": "#F5F8F6",
-    "ink": "#17352F",
-    "muted": "#65756F",
-    "green": "#245C4B",
+    "background": "#F8F7F2",
+    "ink": "#203B4C",
+    "muted": "#6A7777",
+    "green": "#2C5968",
+    "sun": "#E6B34E",
+    "cloud": "#F8FBFC",
+    "hill": "#DDEBCD",
+    "hill_dark": "#C8DFBF",
+    "shadow": "#EBE7DE",
+    "card": "#FFFEFB",
     "high_bg": "#EDF7F0",
     "high_line": "#B7D5C1",
     "medium_bg": "#FFF8E6",
@@ -40,7 +46,6 @@ COLORS = {
     "low_bg": "#FFF5F3",
     "low_line": "#ECC8C3",
     "unavailable_bg": "#F2F3F2",
-    "white": "#FFFFFF",
 }
 WEATHER_LABELS = {
     0: "快晴",
@@ -77,6 +82,11 @@ FONT_CANDIDATES = (
     Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
     Path("C:/Windows/Fonts/meiryo.ttc"),
     Path("C:/Windows/Fonts/YuGothR.ttc"),
+)
+TITLE_FONT_CANDIDATES = (
+    Path("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc"),
+    Path("C:/Windows/Fonts/YuMincho.ttc"),
+    Path("C:/Windows/Fonts/msmincho.ttc"),
 )
 
 
@@ -119,6 +129,304 @@ def find_font(font_path: Path | None, size: int) -> ImageFont.FreeTypeFont:
     )
 
 
+def find_title_font(font_path: Path | None, size: int) -> ImageFont.FreeTypeFont:
+    if font_path:
+        return find_font(font_path, size)
+    for candidate in TITLE_FONT_CANDIDATES:
+        if candidate.is_file():
+            return ImageFont.truetype(str(candidate), size=size, index=0)
+    return find_font(None, size)
+
+
+def draw_cloud(
+    draw: ImageDraw.ImageDraw,
+    center_x: int,
+    center_y: int,
+    scale: float = 1.0,
+    color: str = COLORS["cloud"],
+) -> None:
+    blobs = (
+        (-23, -2, 1.0),
+        (-8, -13, 1.12),
+        (10, -8, 0.94),
+        (24, 1, 0.72),
+    )
+    for offset_x, offset_y, radius_scale in blobs:
+        radius_x = round(15 * scale * radius_scale)
+        radius_y = round(14 * scale * radius_scale)
+        x = round(center_x + offset_x * scale)
+        y = round(center_y + offset_y * scale)
+        draw.ellipse(
+            (x - radius_x, y - radius_y, x + radius_x, y + radius_y),
+            fill=color,
+        )
+    draw.rounded_rectangle(
+        (
+            round(center_x - 30 * scale),
+            round(center_y - 1 * scale),
+            round(center_x + 31 * scale),
+            round(center_y + 15 * scale),
+        ),
+        radius=round(8 * scale),
+        fill=color,
+    )
+
+
+def draw_sun(
+    draw: ImageDraw.ImageDraw,
+    center_x: int,
+    center_y: int,
+    radius: int,
+) -> None:
+    ray_inner = radius + 5
+    ray_outer = radius + 12
+    directions = (
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    )
+    for direction_x, direction_y in directions:
+        draw.line(
+            (
+                center_x + direction_x * ray_inner,
+                center_y + direction_y * ray_inner,
+                center_x + direction_x * ray_outer,
+                center_y + direction_y * ray_outer,
+            ),
+            fill="#D99D38",
+            width=3,
+        )
+    draw.ellipse(
+        (
+            center_x - radius,
+            center_y - radius,
+            center_x + radius,
+            center_y + radius,
+        ),
+        fill="#F5CB6D",
+        outline="#D99D38",
+        width=2,
+    )
+
+
+def draw_weather_icon(
+    draw: ImageDraw.ImageDraw,
+    weather_code: int | None,
+    center_x: int,
+    center_y: int,
+) -> None:
+    if weather_code in (0, 1):
+        draw_sun(draw, center_x, center_y, 15)
+    elif weather_code == 2:
+        draw_sun(draw, center_x + 11, center_y - 8, 12)
+        draw_cloud(draw, center_x - 1, center_y + 5, 0.88, "#E4EEF1")
+    elif weather_code in (71, 73, 75, 77, 85, 86):
+        draw_cloud(draw, center_x, center_y - 7, 0.9, "#DCE8EC")
+        for offset_x in (-14, 0, 14):
+            x = center_x + offset_x
+            y = center_y + 17
+            draw.line((x - 4, y, x + 4, y), fill="#7798A8", width=2)
+            draw.line((x, y - 4, x, y + 4), fill="#7798A8", width=2)
+    elif weather_code in (95, 96, 99):
+        draw_cloud(draw, center_x, center_y - 8, 0.9, "#AFC3CC")
+        draw.polygon(
+            (
+                (center_x + 3, center_y + 8),
+                (center_x - 5, center_y + 21),
+                (center_x + 1, center_y + 21),
+                (center_x - 2, center_y + 31),
+                (center_x + 9, center_y + 17),
+                (center_x + 3, center_y + 17),
+            ),
+            fill="#E5B54E",
+        )
+    elif weather_code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        draw_cloud(draw, center_x, center_y - 8, 0.9, "#D8E5E9")
+        for offset_x in (-14, 0, 14):
+            draw.line(
+                (
+                    center_x + offset_x + 3,
+                    center_y + 13,
+                    center_x + offset_x - 2,
+                    center_y + 24,
+                ),
+                fill="#7798A8",
+                width=3,
+            )
+    else:
+        draw_cloud(draw, center_x, center_y, 0.9, "#D8E5E9")
+        if weather_code in (45, 48):
+            for offset_y in (15, 21):
+                draw.line(
+                    (
+                        center_x - 19,
+                        center_y + offset_y,
+                        center_x + 19,
+                        center_y + offset_y,
+                    ),
+                    fill="#9CB1B8",
+                    width=2,
+                )
+
+
+def draw_hot_air_balloon(
+    draw: ImageDraw.ImageDraw,
+    center_x: int,
+    top: int,
+    scale: float = 1.0,
+) -> None:
+    def point(offset_x: int, offset_y: int) -> tuple[int, int]:
+        return (
+            round(center_x + offset_x * scale),
+            round(top + offset_y * scale),
+        )
+
+    outline = "#4B6877"
+    envelope = [
+        point(0, 0),
+        point(20, 1),
+        point(38, 6),
+        point(51, 16),
+        point(59, 32),
+        point(61, 48),
+        point(56, 68),
+        point(47, 90),
+        point(34, 111),
+        point(18, 126),
+        point(0, 132),
+        point(-18, 126),
+        point(-34, 111),
+        point(-47, 90),
+        point(-56, 68),
+        point(-61, 48),
+        point(-59, 32),
+        point(-51, 16),
+        point(-38, 6),
+        point(-20, 1),
+    ]
+    draw.polygon(envelope, fill="#F2E6C6")
+    panels = (
+        (
+            point(0, 1),
+            point(-20, 1),
+            point(-39, 7),
+            point(-53, 20),
+            point(-60, 38),
+            point(-55, 67),
+            point(-39, 99),
+            point(-20, 120),
+            point(0, 132),
+        ),
+        (
+            point(0, 1),
+            point(-15, 1),
+            point(-28, 6),
+            point(-25, 58),
+            point(-18, 105),
+            point(-9, 125),
+            point(0, 132),
+        ),
+        (
+            point(-11, 1),
+            point(11, 1),
+            point(15, 111),
+            point(0, 132),
+            point(-15, 111),
+        ),
+        (
+            point(0, 1),
+            point(15, 1),
+            point(28, 6),
+            point(25, 58),
+            point(18, 105),
+            point(9, 125),
+            point(0, 132),
+        ),
+        (
+            point(0, 1),
+            point(20, 1),
+            point(39, 7),
+            point(53, 20),
+            point(60, 38),
+            point(55, 67),
+            point(39, 99),
+            point(20, 120),
+            point(0, 132),
+        ),
+    )
+    for panel, color in zip(
+        panels,
+        ("#A8CFD8", "#FBF5E5", "#F2DDA6", "#FBF5E5", "#A8CFD8"),
+    ):
+        draw.polygon(panel, fill=color)
+    draw.line(envelope + [envelope[0]], fill=outline, width=max(1, round(2 * scale)))
+    draw.line(
+        (point(-15, 126), point(-8, 143)),
+        fill=outline,
+        width=max(1, round(2 * scale)),
+    )
+    draw.line(
+        (point(15, 126), point(8, 143)),
+        fill=outline,
+        width=max(1, round(2 * scale)),
+    )
+    basket = (
+        point(-10, 142)[0],
+        point(-10, 142)[1],
+        point(10, 160)[0],
+        point(10, 160)[1],
+    )
+    draw.rounded_rectangle(
+        basket,
+        radius=max(1, round(3 * scale)),
+        fill="#B99168",
+        outline=outline,
+        width=max(1, round(2 * scale)),
+    )
+
+
+def draw_hero_background(draw: ImageDraw.ImageDraw) -> None:
+    start = (250, 248, 242)
+    end = (220, 239, 247)
+    for x in range(IMAGE_SIZE[0]):
+        ratio = x / (IMAGE_SIZE[0] - 1)
+        color = tuple(
+            round(start[channel] * (1 - ratio) + end[channel] * ratio)
+            for channel in range(3)
+        )
+        draw.line((x, 0, x, 342), fill=color)
+
+    draw_cloud(draw, 665, 178, 1.15)
+    draw_cloud(draw, 1024, 115, 0.84)
+    draw.ellipse((470, 256, 870, 352), fill=COLORS["hill"])
+    draw.ellipse((670, 245, 1140, 352), fill=COLORS["hill_dark"])
+    draw.ellipse((887, 267, 1210, 352), fill="#B8D3AD")
+    for tree_x, tree_y, tree_scale in ((670, 296, 1.0), (1025, 291, 1.12)):
+        draw.line(
+            (tree_x, tree_y + 31, tree_x, tree_y - 15),
+            fill="#78946F",
+            width=5,
+        )
+        for leaf_x, leaf_y, radius in (
+            (-14, -12, 14),
+            (0, -24, 17),
+            (14, -12, 14),
+        ):
+            x = round(tree_x + leaf_x * tree_scale)
+            y = round(tree_y + leaf_y * tree_scale)
+            r = round(radius * tree_scale)
+            draw.ellipse(
+                (x - r, y - r, x + r, y + r),
+                fill="#9FC397",
+            )
+    draw_hot_air_balloon(draw, 842, 40, 1.04)
+
+
 def format_date(value: str) -> str:
     parsed = date.fromisoformat(value)
     return f"{parsed.month}/{parsed.day}({WEEKDAYS[parsed.weekday()]})"
@@ -152,41 +460,62 @@ def draw_forecast_image(
 
     image = Image.new("RGB", IMAGE_SIZE, COLORS["background"])
     draw = ImageDraw.Draw(image)
+    draw_hero_background(draw)
     fonts = {
-        "brand": find_font(font_path, 22),
-        "title": find_font(font_path, 56),
-        "subtitle": find_font(font_path, 28),
-        "cell_date": find_font(font_path, 21),
-        "weather": find_font(font_path, 19),
-        "metric": find_font(font_path, 16),
-        "expectation": find_font(font_path, 22),
-        "note": find_font(font_path, 19),
-        "footer": find_font(font_path, 17),
+        "brand": find_font(font_path, 21),
+        "title": find_title_font(font_path, 79),
+        "subtitle": find_font(font_path, 24),
+        "cell_date": find_font(font_path, 17),
+        "weather": find_font(font_path, 18),
+        "metric": find_font(font_path, 14),
+        "expectation": find_font(font_path, 19),
+        "note": find_font(font_path, 18),
+        "footer": find_font(font_path, 16),
     }
 
-    draw.text((60, 55), "おおさか堺バルーン｜14日間の予報",
-              font=fonts["brand"], fill=COLORS["green"])
-    draw.text((60, 92), "飛ぶ予報", font=fonts["title"], fill=COLORS["ink"])
+    draw_hot_air_balloon(draw, 72, 32, 0.19)
     draw.text(
-        (62, 174),
+        (96, 48),
+        "おおさか堺バルーン｜14日間の予報",
+        font=fonts["brand"],
+        fill=COLORS["green"],
+        anchor="lm",
+    )
+    draw.text((58, 82), "飛ぶ予報", font=fonts["title"], fill=COLORS["ink"])
+    draw.text(
+        (64, 190),
+        "堺の空、14日間の気球予報",
+        font=fonts["subtitle"],
+        fill=COLORS["muted"],
+    )
+    draw.text(
+        (64, 229),
         f"{format_date(records[0]['valid_date'])}〜"
         f"{format_date(records[-1]['valid_date'])}の飛ぶ期待度",
         font=fonts["subtitle"],
         fill=COLORS["ink"],
     )
+    draw.rounded_rectangle(
+        (62, 272, 390, 310),
+        radius=19,
+        fill="#FFFEFB",
+        outline="#DBD8CE",
+        width=1,
+    )
     draw.text(
-        (62, 220),
-        "天気予報と過去データから試験的に推定",
-        font=fonts["note"],
+        (80, 291),
+        "試験モデルによる参考情報",
+        font=fonts["footer"],
         fill=COLORS["muted"],
+        anchor="lm",
     )
 
-    left = 56
-    top = 286
-    gap_x = 8
-    gap_y = 14
-    cell_width = 132
-    cell_height = 250
+    left = 28
+    top = 356
+    gap_x = 12
+    gap_y = 18
+    cell_width = 136
+    cell_height = 178
     tier_colors = {
         "high": (COLORS["high_bg"], COLORS["high_line"], COLORS["green"]),
         "medium": (COLORS["medium_bg"], COLORS["medium_line"], "#805D1C"),
@@ -207,70 +536,94 @@ def draw_forecast_image(
         tier = expectation_tier(score, model["expectation_score_bands"])
         background, border, foreground = tier_colors[tier]
         draw.rounded_rectangle(
-            (x, y, x + cell_width, y + cell_height),
-            radius=17,
-            fill=background,
-            outline=border,
-            width=2,
+            (x + 1, y + 4, x + cell_width + 1, y + cell_height + 4),
+            radius=18,
+            fill=COLORS["shadow"],
         )
+        draw.rounded_rectangle(
+            (x, y, x + cell_width, y + cell_height),
+            radius=18,
+            fill=COLORS["card"],
+            outline=border,
+            width=1,
+        )
+        center_x = x + cell_width // 2
+        is_weekend = date.fromisoformat(record["valid_date"]).weekday()
         draw.text(
-            (x + cell_width // 2, y + 34),
+            (center_x, y + 20),
             format_date(record["valid_date"]),
             font=fonts["cell_date"],
-            fill=COLORS["ink"],
+            fill=(
+                "#4D7895"
+                if is_weekend == 5
+                else "#B86E5D"
+                if is_weekend == 6
+                else COLORS["ink"]
+            ),
             anchor="mm",
         )
-        weather_label = WEATHER_LABELS.get(
-            weather.get("weather_code"), "天気情報なし"
+        weather_code = weather.get("weather_code")
+        draw_weather_icon(
+            draw,
+            weather_code if isinstance(weather_code, int) else None,
+            center_x,
+            y + 72,
         )
+        weather_label = WEATHER_LABELS.get(weather_code, "天気情報なし")
         draw.text(
-            (x + cell_width // 2, y + 89),
+            (center_x, y + 116),
             weather_label,
             font=fonts["weather"],
             fill=COLORS["ink"],
             anchor="mm",
         )
-        pill_width = cell_width - 16
+        pill_width = cell_width - 20
         draw.rounded_rectangle(
             (
-                x + 8,
-                y + 197,
-                x + 8 + pill_width,
-                y + 237,
+                x + 10,
+                y + 148,
+                x + 10 + pill_width,
+                y + 173,
             ),
             radius=12,
-            fill=COLORS["white"],
+            fill=background,
             outline=border,
             width=1,
         )
         draw.text(
-            (x + cell_width // 2, y + 185),
+            (center_x, y + 137),
             "飛ぶ期待度",
             font=fonts["metric"],
             fill=COLORS["muted"],
             anchor="mm",
         )
         draw.text(
-            (x + cell_width // 2, y + 217),
+            (center_x, y + 160),
             EXPECTATION_LABELS[tier],
             font=fonts["expectation"],
             fill=foreground,
             anchor="mm",
         )
 
-    footer_y = 826
+    footer_y = 760
     draw.rounded_rectangle(
-        (56, footer_y, 1024, 1150),
+        (44, footer_y + 5, 1036, 1028),
         radius=20,
-        fill=COLORS["white"],
-        outline="#E2E9E4",
+        fill=COLORS["shadow"],
+    )
+    draw.rounded_rectangle(
+        (44, footer_y, 1036, 1023),
+        radius=20,
+        fill=COLORS["card"],
+        outline="#E2E3DA",
         width=2,
     )
     draw.text(
-        (82, footer_y + 34),
+        (79, footer_y + 43),
         "予測の見方",
-        font=fonts["subtitle"],
+        font=find_font(font_path, 27),
         fill=COLORS["ink"],
+        anchor="lm",
     )
     notes = (
         "「高め・中程度・低め」は、試験モデルの相対スコア区分です。",
@@ -280,26 +633,41 @@ def draw_forecast_image(
     )
     for index, note in enumerate(notes):
         draw.text(
-            (84, footer_y + 91 + index * 45),
+            (82, footer_y + 91 + index * 38),
             f"・{note}",
             font=fonts["note"],
             fill=COLORS["muted"],
         )
     draw.text(
-        (60, 1196),
-        "予報データ：Open-Meteo · 風速・突風は地上10mの値",
+        (60, 1063),
+        "予報データ：Open-Meteo｜風速・突風は地上10mの値",
         font=fonts["footer"],
         fill=COLORS["muted"],
     )
     draw.text(
-        (60, 1234),
-        "最新の予報はプロフィールのリンクから",
+        (60, 1092),
+        f"更新日 {today.year}/{today.month}/{today.day} · 予報は更新により変わります",
         font=fonts["footer"],
+        fill=COLORS["muted"],
+    )
+    draw.rounded_rectangle(
+        (54, 1146, 1026, 1210),
+        radius=24,
+        fill="#E9F1E9",
+        outline="#C9D9C9",
+        width=1,
+    )
+    draw_hot_air_balloon(draw, 88, 1151, 0.34)
+    draw.text(
+        (124, 1178),
+        "詳しい予報はプロフィールのリンクから",
+        font=find_font(font_path, 20),
         fill=COLORS["green"],
+        anchor="lm",
     )
     draw.text(
-        (60, 1285),
-        f"更新日 {today.year}/{today.month}/{today.day} · 予報は更新により変わります",
+        (60, 1260),
+        "運行の最終判断は必ず公式発表をご確認ください",
         font=fonts["footer"],
         fill=COLORS["muted"],
     )
