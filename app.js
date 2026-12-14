@@ -3,7 +3,7 @@
 const FORECAST_PATHS = window.location.pathname.includes("/site/")
   ? ["../data/current_forecast.json", "data/current_forecast.json"]
   : ["data/current_forecast.json", "../data/current_forecast.json"];
-const MAX_FORECAST_LEAD_DAYS = 14;
+const FORECAST_DAY_COUNT = 14;
 const STALE_AFTER_HOURS = 12;
 const MODEL_PATH = "operation_model.json";
 const GA_MEASUREMENT_ID = "G-JT5KG0WJR9";
@@ -63,6 +63,8 @@ const WEATHER_LABELS = {
 };
 
 const elements = {
+  calendar: document.querySelector("#outlook-calendar"),
+  calendarGrid: document.querySelector("#calendar-grid"),
   dateSelect: document.querySelector("#date-select"),
   emptyState: document.querySelector("#empty-state"),
   errorState: document.querySelector("#error-state"),
@@ -326,6 +328,48 @@ function createMetric(label, value, unit, digits = 0) {
   return wrapper;
 }
 
+function createCalendarDay(record, today, model) {
+  const weather = record.weather ?? {};
+  const [, weatherIcon] = getWeatherLabel(weather.weather_code);
+  const prediction = getOperationPrediction(record, model);
+  const button = document.createElement("a");
+  button.className = [
+    "calendar-day",
+    prediction.cancelled === true ? "caution" : "",
+    prediction.cancelled === null ? "unavailable" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  button.href = `#date-${record.valid_date}`;
+  button.setAttribute(
+    "aria-label",
+    `${formatForecastDate(record.valid_date)} ${prediction.label}`,
+  );
+  button.addEventListener("click", () => {
+    trackFunnelEvent("forecast_date_selected", {
+      target_date: record.valid_date,
+      lead_days: getLeadDays(record.valid_date, today),
+      source: "calendar",
+    });
+  });
+
+  const date = document.createElement("span");
+  date.className = "calendar-date";
+  date.textContent = formatForecastDate(record.valid_date);
+  const icon = document.createElement("span");
+  icon.className = "calendar-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = weatherIcon;
+  const result = document.createElement("strong");
+  result.textContent = prediction.cancelled === true
+    ? "運休寄り"
+    : prediction.cancelled === false
+      ? "運行寄り"
+      : "判定不可";
+  button.append(date, icon, result);
+  return button;
+}
+
 function createCard(record, today, model) {
   const weather = record.weather ?? {};
   const [weatherDescription, weatherIcon] = getWeatherLabel(weather.weather_code);
@@ -516,21 +560,22 @@ function updateFreshness(snapshot) {
 
 function renderForecasts(snapshot, model) {
   const today = getTokyoDateString();
-  const lastDate = addDays(today, MAX_FORECAST_LEAD_DAYS);
   const records = snapshot.records
     .filter(
       (record) =>
         typeof record.valid_date === "string" &&
         record.valid_date >= today &&
-        record.valid_date <= lastDate &&
         record.valid_hour_count === 24,
     )
-    .sort((left, right) => left.valid_date.localeCompare(right.valid_date));
+    .sort((left, right) => left.valid_date.localeCompare(right.valid_date))
+    .slice(0, FORECAST_DAY_COUNT);
 
   elements.forecastList.replaceChildren();
+  elements.calendarGrid.replaceChildren();
+  elements.calendar.hidden = records.length === 0;
   elements.emptyState.hidden = records.length > 0;
   elements.forecastCount.textContent = records.length
-    ? `${records.length}日分の運行見込み`
+    ? `今日から${records.length}日分の運行見込み`
     : "表示できる運行見込みはありません";
 
   const options = records.map((record) => {
@@ -554,6 +599,9 @@ function renderForecasts(snapshot, model) {
   });
   elements.forecastList.append(
     ...records.map((record) => createCard(record, today, model)),
+  );
+  elements.calendarGrid.append(
+    ...records.map((record) => createCalendarDay(record, today, model)),
   );
   if (analyticsConsentGranted) {
     observeForecastViews(today);

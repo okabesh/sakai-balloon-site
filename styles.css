@@ -181,6 +181,95 @@ h1 {
   overflow: hidden;
 }
 
+.outlook-calendar {
+  margin: 18px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.calendar-heading .eyebrow {
+  margin-bottom: 4px;
+}
+
+.calendar-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.calendar-heading a {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.calendar-day {
+  display: grid;
+  min-width: 0;
+  min-height: 88px;
+  grid-template-rows: auto 1fr auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f9fbfa;
+  padding: 8px 5px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.calendar-day:hover {
+  border-color: #9eb8a9;
+  background: #f3f8f5;
+}
+
+.calendar-day.caution {
+  border-color: #ecc8c3;
+  background: #fff6f4;
+  color: #773c34;
+}
+
+.calendar-day.unavailable {
+  background: #f2f3f2;
+  color: var(--muted);
+}
+
+.calendar-date {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.calendar-day strong {
+  font-size: 0.67rem;
+  line-height: 1.25;
+}
+
 .sun {
   position: absolute;
   top: 56px;
@@ -866,6 +955,10 @@ select {
 }
 
 @media (max-width: 800px) {
+  .calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
   .forecast-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -952,6 +1045,32 @@ select {
   .hero-art {
     inset: 0 0 0 55%;
     opacity: 0.3;
+  }
+
+  .outlook-calendar {
+    border-radius: 14px;
+    padding: 12px 10px;
+  }
+
+  .calendar-heading h2 {
+    font-size: 1rem;
+  }
+
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .calendar-day {
+    min-height: 78px;
+    padding-inline: 2px;
+  }
+
+  .calendar-date {
+    font-size: 0.58rem;
+  }
+
+  .calendar-day strong {
+    font-size: 0.58rem;
   }
 
   .balloon {
