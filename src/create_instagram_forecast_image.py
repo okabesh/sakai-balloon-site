@@ -124,7 +124,7 @@ def format_date(value: str) -> str:
     return f"{parsed.month}/{parsed.day}({WEEKDAYS[parsed.weekday()]})"
 
 
-def build_caption(records: list[dict[str, Any]], site_url: str) -> str:
+def build_caption(records: list[dict[str, Any]]) -> str:
     first_date = date.fromisoformat(records[0]["valid_date"])
     last_date = date.fromisoformat(records[-1]["valid_date"])
     return (
@@ -133,7 +133,7 @@ def build_caption(records: list[dict[str, Any]], site_url: str) -> str:
         "「飛ぶ期待度」をまとめました。\n"
         "「高め・中程度・低め」は試験モデルによる相対評価です。"
         "開催確率や運行の確定情報ではありません。\n"
-        f"最新の予報はこちら：{site_url}\n"
+        "詳しい予報・最新の更新はプロフィールのリンクからご覧ください。\n"
         "#おおさか堺バルーン #堺観光 #大阪観光 #気球"
     )
 
@@ -293,7 +293,7 @@ def draw_forecast_image(
     )
     draw.text(
         (60, 1234),
-        "https://okabesh.github.io/sakai-balloon-site/",
+        "最新の予報はプロフィールのリンクから",
         font=fonts["footer"],
         fill=COLORS["green"],
     )
@@ -328,7 +328,7 @@ def main() -> int:
         draw_forecast_image(records, model, today, args.output, args.font)
         args.caption_output.parent.mkdir(parents=True, exist_ok=True)
         args.caption_output.write_text(
-            build_caption(records, "https://okabesh.github.io/sakai-balloon-site/"),
+            build_caption(records),
             encoding="utf-8",
         )
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
