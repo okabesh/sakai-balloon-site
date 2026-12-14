@@ -28,7 +28,7 @@ GitHub Actionsで毎朝7時（日本時間）に、今後14日間の予報画像
 
 ## 手動実行と確認
 
-リポジトリの **Actions → Publish balloon website → Run workflow** から、サイトの更新を手動確認できます。手動実行ではInstagramに投稿しません。Instagram投稿は毎朝7時（日本時間）の定期実行に限定しています。
+リポジトリの **Actions → Publish balloon website → Run workflow** から、サイトを手動更新できます。Instagram投稿は通常の手動実行では行いません。テスト投稿を行う場合は、入力 **Instagramに公開投稿する（テスト投稿）** をオンにしてください。オンにすると、その日の予報をInstagramへ公開します。投稿日の重複記録により、同じ日本日付の再実行では通常、二重投稿しません。
 
 ## 注意事項
 

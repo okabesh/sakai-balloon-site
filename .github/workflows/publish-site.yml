@@ -16,6 +16,12 @@ on:
     - cron: "0 */6 * * *"
     - cron: "0 22 * * *"
   workflow_dispatch:
+    inputs:
+      publish_instagram:
+        description: "Instagramに公開投稿する（テスト投稿）"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -69,7 +75,9 @@ jobs:
           cp data/current_forecast.json dist/data/current_forecast.json
 
       - name: Install Instagram image dependencies
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *'
+        if: >-
+          (github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)
         continue-on-error: true
         run: |
           sudo apt-get update
@@ -78,7 +86,9 @@ jobs:
 
       - name: Generate Instagram forecast image
         id: instagram_card
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *'
+        if: >-
+          (github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)
         continue-on-error: true
         run: |
           forecast_date=$(TZ=Asia/Tokyo date +%F)
@@ -100,20 +110,29 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Report Instagram image generation failure
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome != 'success'
+        if: >-
+          ((github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
+          steps.instagram_card.outcome != 'success'
         run: |
           echo "::warning::Instagram posting skipped because the forecast image could not be generated."
           echo "Instagram posting skipped because the forecast image could not be generated." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check prior Instagram post
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success'
+        if: >-
+          ((github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
+          steps.instagram_card.outcome == 'success'
         run: |
           git fetch origin main
           git show origin/main:data/instagram_last_posted_date.txt > data/instagram_last_posted_date.txt
 
       - name: Publish forecast to Instagram
         id: instagram_publish
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success'
+        if: >-
+          ((github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
+          steps.instagram_card.outcome == 'success'
         env:
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
@@ -126,7 +145,11 @@ jobs:
             --posted-date-file data/instagram_last_posted_date.txt
 
       - name: Commit Instagram post date
-        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success' && steps.instagram_publish.outcome == 'success'
+        if: >-
+          ((github.event_name == 'schedule' && github.event.schedule == '0 22 * * *') ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
+          steps.instagram_card.outcome == 'success' &&
+          steps.instagram_publish.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
