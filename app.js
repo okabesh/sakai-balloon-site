@@ -19,6 +19,12 @@ const MODEL_FEATURE_COLUMNS = [
   "wind_direction_cos",
   "weather_code",
 ];
+const EXPECTATION_LABELS = {
+  high: "高め",
+  medium: "中程度",
+  low: "低め",
+  unavailable: "算出不可",
+};
 
 window.dataLayer = window.dataLayer || [];
 let analyticsConsentGranted = false;
@@ -225,9 +231,11 @@ function validateModel(model) {
     model?.coefficients,
   ];
   if (
-    model?.schema_version !== "1.0.0" ||
+    model?.schema_version !== "1.1.0" ||
     model.model_type !== "logistic_regression" ||
     model.threshold !== 0.5 ||
+    model.expectation_score_bands?.high_max_cancellation_score !== 0.4 ||
+    model.expectation_score_bands?.low_min_cancellation_score !== 0.6 ||
     JSON.stringify(model.feature_columns) !==
       JSON.stringify(MODEL_FEATURE_COLUMNS) ||
     numericArrays.some(
@@ -275,9 +283,9 @@ function getOperationPrediction(record, model) {
   const features = getModelFeatures(record);
   if (!features) {
     return {
-      label: "算出できません",
+      label: "算出不可",
       explanation: "予測に必要な気象予報値が不足しています",
-      cancelled: null,
+      expectation: "unavailable",
     };
   }
 
@@ -292,13 +300,22 @@ function getOperationPrediction(record, model) {
     score >= 0
       ? 1 / (1 + Math.exp(-score))
       : Math.exp(score) / (1 + Math.exp(score));
-  const cancelled = cancellationScore >= model.threshold;
+  const expectation =
+    cancellationScore < model.expectation_score_bands.high_max_cancellation_score
+      ? "high"
+      : cancellationScore >=
+          model.expectation_score_bands.low_min_cancellation_score
+        ? "low"
+        : "medium";
+  const explanations = {
+    high: "試験モデルのスコアは、相対的に開催側へ傾いています",
+    medium: "試験モデルのスコアは判定境界付近です",
+    low: "試験モデルのスコアは、相対的に運休側へ傾いています",
+  };
   return {
-    label: cancelled ? "運休寄り" : "運行寄り",
-    explanation: cancelled
-      ? "試験モデルは運休側と推定"
-      : "試験モデルは運行側と推定",
-    cancelled,
+    label: EXPECTATION_LABELS[expectation],
+    explanation: explanations[expectation],
+    expectation,
   };
 }
 
@@ -335,15 +352,14 @@ function createCalendarDay(record, today, model) {
   const button = document.createElement("a");
   button.className = [
     "calendar-day",
-    prediction.cancelled === true ? "caution" : "",
-    prediction.cancelled === null ? "unavailable" : "",
+    `expectation-${prediction.expectation}`,
   ]
     .filter(Boolean)
     .join(" ");
   button.href = `#date-${record.valid_date}`;
   button.setAttribute(
     "aria-label",
-    `${formatForecastDate(record.valid_date)} ${prediction.label}`,
+    `${formatForecastDate(record.valid_date)} 飛ぶ期待度：${EXPECTATION_LABELS[prediction.expectation]}`,
   );
   button.addEventListener("click", () => {
     trackFunnelEvent("forecast_date_selected", {
@@ -361,11 +377,7 @@ function createCalendarDay(record, today, model) {
   icon.setAttribute("aria-hidden", "true");
   icon.textContent = weatherIcon;
   const result = document.createElement("strong");
-  result.textContent = prediction.cancelled === true
-    ? "運休寄り"
-    : prediction.cancelled === false
-      ? "運行寄り"
-      : "判定不可";
+  result.textContent = prediction.label;
   button.append(date, icon, result);
   return button;
 }
@@ -396,8 +408,7 @@ function createCard(record, today, model) {
   const outlookPanel = document.createElement("div");
   outlookPanel.className = [
     "outlook",
-    prediction.cancelled === true ? "caution" : "",
-    prediction.cancelled === null ? "unavailable" : "",
+    `expectation-${prediction.expectation}`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -408,7 +419,7 @@ function createCard(record, today, model) {
   const outlookText = document.createElement("div");
   const label = document.createElement("span");
   label.className = "outlook-label";
-  label.textContent = "試験モデルの運行見込み";
+  label.textContent = "飛ぶ期待度";
   const result = document.createElement("strong");
   result.textContent = prediction.label;
   outlookText.append(label, result);
@@ -437,7 +448,7 @@ function createCard(record, today, model) {
       : `このモデルの過去検証は${model.validation.lead_days_nominal}日前予報のみで、${leadDays}日前の精度は未検証です。`;
   detailCopy.textContent =
     `${prediction.explanation}。${leadNotice}` +
-    "この推定スコアは確率として較正されていないため、%表示していません。" +
+    "期待度はモデルの相対的なスコア区分で、開催確率ではありません。" +
     "風速・突風は地上10mの予報値で、公式の運行基準や現地判断を示すものではありません。";
   const detailedMetrics = document.createElement("dl");
   detailedMetrics.className = "weather-metrics detail-metrics";
@@ -527,11 +538,11 @@ function renderModelDisclosure(model) {
     `14日先の過去検証は正答率${formatPercent(metrics.accuracy)} ` +
     `（運休割合ベースライン${formatPercent(baseline.accuracy)}）。` +
     `実際に運休した日の${formatPercent(metrics.false_negative_rate_cancelled)}を` +
-    "「運行寄り」と誤判定しています。1〜13日前の精度は未検証です。";
+    "を開催側に誤判定しています。1〜13日前の精度は未検証です。";
 
   const details = [
     `${model.validation.method}。検証対象は${model.validation.tested_rows}日、しきい値は${formatPercent(model.threshold)}です。`,
-    `運行日を「運休寄り」とする割合は${formatPercent(metrics.false_positive_rate_operated)}、運休日を「運行寄り」とする割合は${formatPercent(metrics.false_negative_rate_cancelled)}です。`,
+    `運行日を運休側とする割合は${formatPercent(metrics.false_positive_rate_operated)}、運休日を開催側とする割合は${formatPercent(metrics.false_negative_rate_cancelled)}です。`,
     `${model.training_data.provider}の${model.training_data.forecast_model}による${model.training_data.lead_days_nominal}日前予報${model.training_data.start_date}〜${model.training_data.end_date}の${model.training_data.rows}日分で学習しています。`,
     "過去検証は14日前予報のみです。表示する1〜13日前の推定精度は未検証です。",
     "運行ラベルには予約カレンダーの表示から推定した値を含み、確定した運行実績ではありません。",

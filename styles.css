@@ -207,6 +207,12 @@ h1 {
   font-size: 1.15rem;
 }
 
+.calendar-explanation {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
 .calendar-heading a {
   flex: none;
   font-size: 0.78rem;
@@ -240,13 +246,29 @@ h1 {
   background: #f3f8f5;
 }
 
-.calendar-day.caution {
+.calendar-day.expectation-high,
+.outlook.expectation-high {
+  border-color: #b7d5c1;
+  background: #edf7f0;
+  color: #245c4b;
+}
+
+.calendar-day.expectation-medium,
+.outlook.expectation-medium {
+  border-color: #ead9a9;
+  background: #fff8e6;
+  color: #805d1c;
+}
+
+.calendar-day.expectation-low,
+.outlook.expectation-low {
   border-color: #ecc8c3;
-  background: #fff6f4;
+  background: #fff5f3;
   color: #773c34;
 }
 
-.calendar-day.unavailable {
+.calendar-day.expectation-unavailable,
+.outlook.expectation-unavailable {
   background: #f2f3f2;
   color: var(--muted);
 }
@@ -615,14 +637,6 @@ select {
   padding: 8px;
 }
 
-.outlook.caution {
-  background: var(--amber-bg);
-}
-
-.outlook.unavailable {
-  background: #edf0ee;
-}
-
 .weather-icon {
   width: 26px;
   flex: 0 0 26px;
@@ -644,8 +658,16 @@ select {
   font-size: 0.84rem;
 }
 
-.outlook.caution strong {
-  color: var(--amber);
+.outlook.expectation-medium strong {
+  color: #805d1c;
+}
+
+.outlook.expectation-low strong {
+  color: #773c34;
+}
+
+.outlook.expectation-unavailable strong {
+  color: var(--muted);
 }
 
 .weather-description {

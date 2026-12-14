@@ -1,8 +1,9 @@
-# Sakai Balloon Operation Outlook
+# 飛ぶ予報｜おおさか堺バルーン
 
 An unofficial, experimental operating outlook for Osaka Sakai Balloon. A
-logistic-regression model estimates "operation-leaning" or
-"cancellation-leaning" from ECMWF IFS forecasts. It is not an official decision.
+logistic-regression model displays the relative "飛ぶ期待度" as 高め,
+中程度, or 低め from ECMWF IFS forecasts. It is not an official decision or
+calibrated probability.
 
 ## Local preview
 
@@ -24,6 +25,10 @@ The workflow stores only the latest public forecast and the exported model
 parameters in this repository. It does not include training labels, historical
 operation data, or model evaluation datasets.
 
+The daily schedule also creates a 14-day forecast JPEG and publishes it to
+Instagram at 07:00 JST. See [Instagram automation](docs/instagram_automation.md)
+for Meta API requirements and GitHub Secrets setup.
+
 ## Data and limitations
 
 - Weather data: [Open-Meteo](https://open-meteo.com/), licensed under
@@ -31,8 +36,8 @@ operation data, or model evaluation datasets.
 - The displayed estimate uses a fixed-threshold logistic-regression model
   trained on 362 archived ECMWF IFS forecasts from a nominal 14-day lead.
 - Its 14-day time-series backtest accuracy was 63.0%, below the 74.0%
-  cancellation-prevalence baseline. It mislabeled 68.1% of cancellations as
-  operation-leaning and 26.1% of operated days as cancellation-leaning.
+  cancellation-prevalence baseline. It misclassified 68.1% of cancellations
+  and 26.1% of operated days.
 - Only the 14-day lead was validated; other lead times are experimental. The
   model score is not calibrated, so the page does not display it as a
   probability. Training labels include operation assumptions from a booking

@@ -1,7 +1,11 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "model_type": "logistic_regression",
   "threshold": 0.5,
+  "expectation_score_bands": {
+    "high_max_cancellation_score": 0.4,
+    "low_min_cancellation_score": 0.6
+  },
   "feature_columns": [
     "precipitation_sum_mm",
     "precipitation_hours",

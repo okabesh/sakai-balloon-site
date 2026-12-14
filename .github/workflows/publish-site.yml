@@ -9,13 +9,16 @@ on:
       - "app.js"
       - "operation_model.json"
       - "data/current_forecast.json"
+      - "requirements-instagram.txt"
       - "src/**"
       - ".github/workflows/publish-site.yml"
   schedule:
     - cron: "0 */6 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
 
 permissions:
+  contents: write
   contents: write
   pages: write
   id-token: write
@@ -66,6 +69,28 @@ jobs:
           cp index.html styles.css app.js operation_model.json dist/
           cp data/current_forecast.json dist/data/current_forecast.json
 
+      - name: Install Instagram image dependencies
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *'
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          python -m pip install -r requirements-instagram.txt
+
+      - name: Generate Instagram forecast image
+        id: instagram_card
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *'
+        continue-on-error: true
+        run: |
+          forecast_date=$(TZ=Asia/Tokyo date +%F)
+          date_compact=${forecast_date//-/}
+          echo "forecast_date=$forecast_date" >> "$GITHUB_OUTPUT"
+          echo "date_compact=$date_compact" >> "$GITHUB_OUTPUT"
+          python src/create_instagram_forecast_image.py \
+            --today "$forecast_date" \
+            --output "dist/social/forecast-${date_compact}.jpg" \
+            --caption-output "$RUNNER_TEMP/instagram-caption.txt"
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
@@ -74,3 +99,42 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Report Instagram image generation failure
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome != 'success'
+        run: |
+          echo "::warning::Instagram posting skipped because the forecast image could not be generated."
+          echo "Instagram posting skipped because the forecast image could not be generated." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check prior Instagram post
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success'
+        run: |
+          git fetch origin main
+          git show origin/main:data/instagram_last_posted_date.txt > data/instagram_last_posted_date.txt
+
+      - name: Publish forecast to Instagram
+        id: instagram_publish
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success'
+        env:
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_IMAGE_URL: https://okabesh.github.io/sakai-balloon-site/social/forecast-${{ steps.instagram_card.outputs.date_compact }}.jpg
+        run: |
+          python src/publish_instagram_forecast.py \
+            --date "${{ steps.instagram_card.outputs.forecast_date }}" \
+            --image-url "$INSTAGRAM_IMAGE_URL" \
+            --caption-file "$RUNNER_TEMP/instagram-caption.txt" \
+            --posted-date-file data/instagram_last_posted_date.txt
+
+      - name: Commit Instagram post date
+        if: github.event_name == 'schedule' && github.event.schedule == '0 22 * * *' && steps.instagram_card.outcome == 'success' && steps.instagram_publish.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/instagram_last_posted_date.txt
+          if git diff --cached --quiet; then
+            echo "No new Instagram post date to record."
+          else
+            git commit -m "Record daily Instagram forecast post"
+            git push
+          fi
