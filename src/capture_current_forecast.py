@@ -38,7 +38,10 @@ def latest_run_time(now: datetime) -> datetime:
 def fetch_forecast(now: datetime | None = None) -> dict[str, Any]:
     reference_time = now or datetime.now(timezone.utc)
     candidate = latest_run_time(reference_time)
-    today = reference_time.astimezone(JST).date().isoformat()
+    today = reference_time.astimezone(JST).date()
+    required_dates = {
+        (today + timedelta(days=offset)).isoformat() for offset in range(14)
+    }
     errors = []
     for hours_back in range(0, 13, 6):
         run_time = candidate - timedelta(hours=hours_back)
@@ -46,15 +49,11 @@ def fetch_forecast(now: datetime | None = None) -> dict[str, Any]:
             payload = fetch_single_run(run_time, required_forecast_days(15))
             fetched_at = datetime.now(timezone.utc)
             snapshot = build_snapshot(payload, fetched_at, run_time)
-            upcoming_records = [
-                record
-                for record in snapshot["records"]
-                if record["valid_date"] >= today
-            ]
-            if len(upcoming_records) < 14:
+            available_dates = {record["valid_date"] for record in snapshot["records"]}
+            missing_dates = sorted(required_dates - available_dates)
+            if missing_dates:
                 raise ValueError(
-                    f"Only {len(upcoming_records)} complete upcoming JST days; "
-                    "expected at least 14"
+                    "Missing complete JST forecast days: " + ", ".join(missing_dates)
                 )
             return snapshot
         except (RuntimeError, ValueError) as exc:

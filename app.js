@@ -71,15 +71,21 @@ const WEATHER_LABELS = {
 const elements = {
   calendar: document.querySelector("#outlook-calendar"),
   calendarGrid: document.querySelector("#calendar-grid"),
-  dateSelect: document.querySelector("#date-select"),
   emptyState: document.querySelector("#empty-state"),
   errorState: document.querySelector("#error-state"),
   forecastCount: document.querySelector("#forecast-count"),
   forecastList: document.querySelector("#forecast-list"),
   modelDetailsList: document.querySelector("#model-details-list"),
   modelWarningSummary: document.querySelector("#model-warning-summary"),
+  retryForecast: document.querySelector("#retry-forecast"),
   staleNotice: document.querySelector("#stale-notice"),
+  todayDate: document.querySelector("#today-date"),
+  todayResult: document.querySelector("#today-result"),
+  todayWeather: document.querySelector("#today-weather"),
+  todayWeatherLabel: document.querySelector("#today-weather-label"),
+  todayWind: document.querySelector("#today-wind"),
   updatedAt: document.querySelector("#updated-at"),
+  weekendFilter: document.querySelector("#weekend-filter"),
 };
 
 function trackFunnelEvent(event, parameters) {
@@ -220,7 +226,7 @@ function formatNumber(value, digits = 0) {
 }
 
 function getWeatherLabel(weatherCode) {
-  return WEATHER_LABELS[weatherCode] ?? ["天気情報なし", "🌤️"];
+  return WEATHER_LABELS[weatherCode] ?? ["天気情報なし", "❔"];
 }
 
 function validateModel(model) {
@@ -244,6 +250,7 @@ function validateModel(model) {
         values.length !== featureCount ||
         values.some((value) => typeof value !== "number" || !Number.isFinite(value)),
     ) ||
+    model.standardization.scale.some((value) => value <= 0) ||
     typeof model.intercept !== "number" ||
     !Number.isFinite(model.intercept) ||
     typeof model.validation?.metrics?.accuracy !== "number" ||
@@ -345,40 +352,41 @@ function createMetric(label, value, unit, digits = 0) {
   return wrapper;
 }
 
-function createCalendarDay(record, today, model) {
-  const weather = record.weather ?? {};
-  const [, weatherIcon] = getWeatherLabel(weather.weather_code);
-  const prediction = getOperationPrediction(record, model);
-  const button = document.createElement("a");
-  button.className = [
-    "calendar-day",
-    `expectation-${prediction.expectation}`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  button.href = `#date-${record.valid_date}`;
+function windMetersPerSecond(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value / 3.6 : null;
+}
+
+function createCalendarDay(validDate, record, today, model, onSelect) {
+  const prediction = record
+    ? getOperationPrediction(record, model)
+    : { label: "データなし", expectation: "unavailable" };
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `calendar-day expectation-${prediction.expectation}`;
+  button.dataset.validDate = validDate;
+  button.setAttribute("aria-pressed", "false");
   button.setAttribute(
     "aria-label",
-    `${formatForecastDate(record.valid_date)} 飛ぶ期待度：${EXPECTATION_LABELS[prediction.expectation]}`,
+    `${formatForecastDate(validDate)} ${record ? `飛ぶ期待度：${prediction.label}` : "予報データなし"}`,
   );
   button.addEventListener("click", () => {
     trackFunnelEvent("forecast_date_selected", {
-      target_date: record.valid_date,
-      lead_days: getLeadDays(record.valid_date, today),
+      target_date: validDate,
+      lead_days: getLeadDays(validDate, today),
       source: "calendar",
     });
+    onSelect(validDate);
   });
 
   const date = document.createElement("span");
   date.className = "calendar-date";
-  date.textContent = formatForecastDate(record.valid_date);
-  const icon = document.createElement("span");
-  icon.className = "calendar-icon";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = weatherIcon;
+  date.textContent = formatForecastDate(validDate);
+  const lead = document.createElement("span");
+  lead.className = "calendar-lead";
+  lead.textContent = getLeadLabel(validDate, today);
   const result = document.createElement("strong");
   result.textContent = prediction.label;
-  button.append(date, icon, result);
+  button.append(date, lead, result);
   return button;
 }
 
@@ -432,14 +440,15 @@ function createCard(record, today, model) {
   const metrics = document.createElement("dl");
   metrics.className = "weather-metrics";
   metrics.append(
-    createMetric("最大突風", weather.wind_gusts_10m_max_kmh, "km/h", 1),
+    createMetric("最大風速（地上10m）", windMetersPerSecond(weather.wind_speed_10m_max_kmh), "m/s", 1),
+    createMetric("最大突風（地上10m）", windMetersPerSecond(weather.wind_gusts_10m_max_kmh), "m/s", 1),
     createMetric("降水量", weather.precipitation_sum_mm, "mm", 1),
   );
 
   const details = document.createElement("details");
   details.className = "card-detail";
   const detailSummary = document.createElement("summary");
-  detailSummary.textContent = "予測と天気の詳細";
+  detailSummary.textContent = "予測と天気の詳しい情報";
   const detailCopy = document.createElement("p");
   detailCopy.className = "detail-copy";
   const leadNotice =
@@ -454,7 +463,6 @@ function createCard(record, today, model) {
   detailedMetrics.className = "weather-metrics detail-metrics";
   detailedMetrics.append(
     createMetric("最高気温", weather.temperature_2m_max_c, "°C", 1),
-    createMetric("最大風速", weather.wind_speed_10m_max_kmh, "km/h", 1),
     createMetric("雨の時間", weather.precipitation_hours, "時間"),
   );
   details.append(detailSummary, detailCopy, detailedMetrics);
@@ -538,13 +546,13 @@ function renderModelDisclosure(model) {
     `14日先の過去検証は正答率${formatPercent(metrics.accuracy)} ` +
     `（運休割合ベースライン${formatPercent(baseline.accuracy)}）。` +
     `実際に運休した日の${formatPercent(metrics.false_negative_rate_cancelled)}を` +
-    "開催側に誤判定しています。1〜13日前の精度は未検証です。";
+    "開催側に誤判定しています。14日前以外の精度は未検証です。";
 
   const details = [
     `${model.validation.method}。検証対象は${model.validation.tested_rows}日、しきい値は${formatPercent(model.threshold)}です。`,
     `運行日を運休側とする割合は${formatPercent(metrics.false_positive_rate_operated)}、運休日を開催側とする割合は${formatPercent(metrics.false_negative_rate_cancelled)}です。`,
     `${model.training_data.provider}の${model.training_data.forecast_model}による${model.training_data.lead_days_nominal}日前予報${model.training_data.start_date}〜${model.training_data.end_date}の${model.training_data.rows}日分で学習しています。`,
-    "過去検証は14日前予報のみです。表示する1〜13日前の推定精度は未検証です。",
+    "過去検証は14日前予報のみです。表示する当日〜13日前の推定精度は未検証です。",
     "運行ラベルには予約カレンダーの表示から推定した値を含み、確定した運行実績ではありません。",
     "出力スコアは確率として較正されていません。推定を運行保証や安全判断に使わず、公式発表を確認してください。",
   ];
@@ -571,52 +579,76 @@ function updateFreshness(snapshot) {
 
 function renderForecasts(snapshot, model) {
   const today = getTokyoDateString();
-  const records = snapshot.records
-    .filter(
-      (record) =>
-        typeof record.valid_date === "string" &&
-        record.valid_date >= today &&
-        record.valid_hour_count === 24,
-    )
-    .sort((left, right) => left.valid_date.localeCompare(right.valid_date))
-    .slice(0, FORECAST_DAY_COUNT);
-
-  elements.forecastList.replaceChildren();
-  elements.calendarGrid.replaceChildren();
-  elements.calendar.hidden = records.length === 0;
-  elements.emptyState.hidden = records.length > 0;
-  elements.forecastCount.textContent = records.length
-    ? `今日から${records.length}日分の運行見込み`
-    : "表示できる運行見込みはありません";
-
-  const options = records.map((record) => {
-    const option = document.createElement("option");
-    option.value = `date-${record.valid_date}`;
-    option.textContent = `${formatForecastDate(record.valid_date)}（${getLeadLabel(record.valid_date, today)}）`;
-    return option;
-  });
-  elements.dateSelect.replaceChildren(...options);
-  elements.dateSelect.disabled = records.length === 0;
-  elements.dateSelect.addEventListener("change", () => {
-    const selectedDate = elements.dateSelect.value.slice("date-".length);
-    trackFunnelEvent("forecast_date_selected", {
-      target_date: selectedDate,
-      lead_days: getLeadDays(selectedDate, today),
-    });
-    document.getElementById(elements.dateSelect.value)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  });
-  elements.forecastList.append(
-    ...records.map((record) => createCard(record, today, model)),
+  const dates = Array.from({ length: FORECAST_DAY_COUNT }, (_, index) =>
+    addDays(today, index),
   );
-  elements.calendarGrid.append(
-    ...records.map((record) => createCalendarDay(record, today, model)),
+  const records = new Map(
+    snapshot.records
+      .filter(
+        (record) =>
+          typeof record.valid_date === "string" &&
+          dates.includes(record.valid_date) &&
+          record.valid_hour_count === 24,
+      )
+      .map((record) => [record.valid_date, record]),
   );
-  if (analyticsConsentGranted) {
-    observeForecastViews(today);
+
+  const todayRecord = records.get(today);
+  elements.todayDate.textContent = `本日 ${formatForecastDate(today)}`;
+  elements.todayWeather.hidden = !todayRecord;
+  if (todayRecord) {
+    const prediction = getOperationPrediction(todayRecord, model);
+    elements.todayResult.textContent = `飛ぶ期待度：${prediction.label}`;
+    elements.todayResult.className = `today-result expectation-${prediction.expectation}`;
+    const wind = todayRecord.weather?.wind_speed_10m_max_kmh;
+    elements.todayWind.textContent =
+      typeof wind === "number" && Number.isFinite(wind)
+        ? `${formatNumber(wind / 3.6, 1)} m/s`
+        : "データなし";
+    const [label, icon] = getWeatherLabel(todayRecord.weather?.weather_code);
+    elements.todayWeatherLabel.textContent = `${icon} ${label}`;
+  } else {
+    elements.todayResult.textContent = "今日の予報データはありません";
+    elements.todayResult.className = "today-result expectation-unavailable";
   }
+
+  function selectDate(validDate) {
+    const record = records.get(validDate);
+    elements.calendarGrid.querySelectorAll(".calendar-day").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.validDate === validDate));
+    });
+    elements.forecastList.querySelectorAll(".forecast-card").forEach((card) => {
+      forecastViewObserver?.unobserve(card);
+      const timeoutId = forecastViewTimers.get(card);
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+        forecastViewTimers.delete(card);
+      }
+    });
+    elements.forecastList.replaceChildren();
+    elements.emptyState.hidden = Boolean(record);
+    if (record) {
+      elements.forecastList.append(createCard(record, today, model));
+      if (analyticsConsentGranted) {
+        observeForecastViews(today);
+      }
+    } else {
+      elements.emptyState.textContent =
+        `${formatForecastDate(validDate)}の予報データがありません。予測できないことは運休を意味しません。公式情報をご確認ください。`;
+    }
+  }
+
+  elements.calendarGrid.replaceChildren();
+  elements.forecastCount.textContent = `${records.size} / ${FORECAST_DAY_COUNT}日分の予報を表示`;
+  elements.calendarGrid.append(
+    ...dates.map((validDate) =>
+      createCalendarDay(validDate, records.get(validDate), today, model, selectDate),
+    ),
+  );
+  elements.calendarGrid.setAttribute("aria-busy", "false");
+  elements.weekendFilter.disabled = false;
+  elements.weekendFilter.setAttribute("aria-pressed", "false");
+  selectDate(today);
 }
 
 function observeForecastViews(today) {
@@ -667,11 +699,23 @@ function observeForecastViews(today) {
     });
 }
 
-async function start() {
-  initializeAnalyticsConsent();
-  document.querySelector("#hero-official-link")?.addEventListener("click", () => {
-    trackFunnelEvent("official_status_click", { link_location: "hero" });
-  });
+async function loadForecasts() {
+  elements.errorState.hidden = true;
+  elements.staleNotice.hidden = true;
+  elements.emptyState.hidden = true;
+  elements.retryForecast.disabled = true;
+  elements.weekendFilter.disabled = true;
+  elements.calendarGrid.setAttribute("aria-busy", "true");
+  const placeholder = document.createElement("span");
+  placeholder.className = "loading-placeholder";
+  placeholder.textContent = "予報を読み込み中…";
+  elements.calendarGrid.replaceChildren(placeholder);
+  elements.forecastList.replaceChildren();
+  elements.todayResult.textContent = "予報を読み込み中…";
+  elements.todayResult.className = "today-result";
+  elements.todayWeather.hidden = true;
+  elements.updatedAt.textContent = "予報を読み込み中…";
+  elements.forecastCount.textContent = "予報を読み込み中…";
   try {
     const [snapshot, model] = await Promise.all([
       fetchSnapshot(),
@@ -682,10 +726,39 @@ async function start() {
     renderForecasts(snapshot, model);
   } catch (error) {
     elements.errorState.hidden = false;
-    elements.forecastCount.textContent = "運行見込みを表示できません";
-    elements.emptyState.hidden = true;
+    elements.todayResult.textContent = "予測を表示できません";
+    elements.updatedAt.textContent = "更新時刻を確認できません";
+    elements.forecastCount.textContent = "予報を表示できません";
+    elements.calendarGrid.replaceChildren();
+    elements.calendarGrid.setAttribute("aria-busy", "false");
     console.error("Could not display forecast data:", error);
+  } finally {
+    elements.retryForecast.disabled = false;
   }
+}
+
+function start() {
+  initializeAnalyticsConsent();
+  document.querySelector("#hero-official-link")?.addEventListener("click", () => {
+    trackFunnelEvent("official_status_click", { link_location: "hero" });
+  });
+  document.querySelector("#official-panel-link")?.addEventListener("click", () => {
+    trackFunnelEvent("official_status_click", { link_location: "official_panel" });
+  });
+  elements.retryForecast.addEventListener("click", loadForecasts);
+  elements.weekendFilter.addEventListener("click", () => {
+    const weekendsOnly = elements.weekendFilter.getAttribute("aria-pressed") !== "true";
+    elements.weekendFilter.setAttribute("aria-pressed", String(weekendsOnly));
+    elements.calendarGrid.querySelectorAll(".calendar-day").forEach((button) => {
+      const weekday = parseDate(button.dataset.validDate).getUTCDay();
+      button.hidden = weekendsOnly && weekday !== 0 && weekday !== 6;
+    });
+    const selected = elements.calendarGrid.querySelector('[aria-pressed="true"]');
+    if (selected?.hidden) {
+      elements.calendarGrid.querySelector(".calendar-day:not([hidden])")?.click();
+    }
+  });
+  loadForecasts();
 }
 
 start();
