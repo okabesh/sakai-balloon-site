@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -25,6 +25,9 @@ DEFAULT_SNAPSHOT = PROJECT_ROOT / "data" / "current_forecast.json"
 SITE_MODEL = PROJECT_ROOT / "site" / "operation_model.json"
 ROOT_MODEL = PROJECT_ROOT / "operation_model.json"
 DEFAULT_MODEL = SITE_MODEL if SITE_MODEL.is_file() else ROOT_MODEL
+SITE_PHOTO = PROJECT_ROOT / "site" / "balloon-hero.jpg"
+ROOT_PHOTO = PROJECT_ROOT / "balloon-hero.jpg"
+HERO_PHOTO = SITE_PHOTO if SITE_PHOTO.is_file() else ROOT_PHOTO
 JST = ZoneInfo("Asia/Tokyo")
 IMAGE_SIZE = (1080, 1350)
 WEEKDAYS = ("月", "火", "水", "木", "金", "土", "日")
@@ -35,8 +38,6 @@ COLORS = {
     "green": "#2C5968",
     "sun": "#E6B34E",
     "cloud": "#F8FBFC",
-    "hill": "#DDEBCD",
-    "hill_dark": "#C8DFBF",
     "shadow": "#EBE7DE",
     "card": "#FFFEFB",
     "high_bg": "#DCEEDC",
@@ -284,123 +285,8 @@ def draw_weather_icon(
                 )
 
 
-def draw_hot_air_balloon(
-    draw: ImageDraw.ImageDraw,
-    center_x: int,
-    top: int,
-    scale: float = 1.0,
-) -> None:
-    def point(offset_x: int, offset_y: int) -> tuple[int, int]:
-        return (
-            round(center_x + offset_x * scale),
-            round(top + offset_y * scale),
-        )
-
-    outline = "#4B6877"
-    envelope = [
-        point(0, 0),
-        point(20, 1),
-        point(38, 6),
-        point(51, 16),
-        point(59, 32),
-        point(61, 48),
-        point(56, 68),
-        point(47, 90),
-        point(34, 111),
-        point(18, 126),
-        point(0, 132),
-        point(-18, 126),
-        point(-34, 111),
-        point(-47, 90),
-        point(-56, 68),
-        point(-61, 48),
-        point(-59, 32),
-        point(-51, 16),
-        point(-38, 6),
-        point(-20, 1),
-    ]
-    draw.polygon(envelope, fill="#F2E6C6")
-    panels = (
-        (
-            point(0, 1),
-            point(-20, 1),
-            point(-39, 7),
-            point(-53, 20),
-            point(-60, 38),
-            point(-55, 67),
-            point(-39, 99),
-            point(-20, 120),
-            point(0, 132),
-        ),
-        (
-            point(0, 1),
-            point(-15, 1),
-            point(-28, 6),
-            point(-25, 58),
-            point(-18, 105),
-            point(-9, 125),
-            point(0, 132),
-        ),
-        (
-            point(-11, 1),
-            point(11, 1),
-            point(15, 111),
-            point(0, 132),
-            point(-15, 111),
-        ),
-        (
-            point(0, 1),
-            point(15, 1),
-            point(28, 6),
-            point(25, 58),
-            point(18, 105),
-            point(9, 125),
-            point(0, 132),
-        ),
-        (
-            point(0, 1),
-            point(20, 1),
-            point(39, 7),
-            point(53, 20),
-            point(60, 38),
-            point(55, 67),
-            point(39, 99),
-            point(20, 120),
-            point(0, 132),
-        ),
-    )
-    for panel, color in zip(
-        panels,
-        ("#A8CFD8", "#FBF5E5", "#F2DDA6", "#FBF5E5", "#A8CFD8"),
-    ):
-        draw.polygon(panel, fill=color)
-    draw.line(envelope + [envelope[0]], fill=outline, width=max(1, round(2 * scale)))
-    draw.line(
-        (point(-15, 126), point(-8, 143)),
-        fill=outline,
-        width=max(1, round(2 * scale)),
-    )
-    draw.line(
-        (point(15, 126), point(8, 143)),
-        fill=outline,
-        width=max(1, round(2 * scale)),
-    )
-    basket = (
-        point(-10, 142)[0],
-        point(-10, 142)[1],
-        point(10, 160)[0],
-        point(10, 160)[1],
-    )
-    draw.rounded_rectangle(
-        basket,
-        radius=max(1, round(3 * scale)),
-        fill="#B99168",
-        outline=outline,
-        width=max(1, round(2 * scale)),
-    )
-
-
-def draw_hero_background(draw: ImageDraw.ImageDraw) -> None:
+def draw_hero_background(image: Image.Image) -> None:
+    draw = ImageDraw.Draw(image)
     start = (250, 248, 242)
     end = (220, 239, 247)
     for x in range(IMAGE_SIZE[0]):
@@ -409,32 +295,33 @@ def draw_hero_background(draw: ImageDraw.ImageDraw) -> None:
             round(start[channel] * (1 - ratio) + end[channel] * ratio)
             for channel in range(3)
         )
-        draw.line((x, 0, x, 342), fill=color)
+        draw.line((x, 0, x, 354), fill=color)
 
-    draw_cloud(draw, 665, 178, 1.15)
-    draw_cloud(draw, 1024, 115, 0.84)
-    draw.ellipse((470, 256, 870, 352), fill=COLORS["hill"])
-    draw.ellipse((670, 245, 1140, 352), fill=COLORS["hill_dark"])
-    draw.ellipse((887, 267, 1210, 352), fill="#B8D3AD")
-    for tree_x, tree_y, tree_scale in ((670, 296, 1.0), (1025, 291, 1.12)):
-        draw.line(
-            (tree_x, tree_y + 31, tree_x, tree_y - 15),
-            fill="#78946F",
-            width=5,
-        )
-        for leaf_x, leaf_y, radius in (
-            (-14, -12, 14),
-            (0, -24, 17),
-            (14, -12, 14),
-        ):
-            x = round(tree_x + leaf_x * tree_scale)
-            y = round(tree_y + leaf_y * tree_scale)
-            r = round(radius * tree_scale)
-            draw.ellipse(
-                (x - r, y - r, x + r, y + r),
-                fill="#9FC397",
+    with Image.open(HERO_PHOTO) as source:
+        width, height = source.size
+        crop = source.crop(
+            (
+                round(width * 0.26),
+                round(height * 0.195),
+                round(width * 0.76),
+                round(height * 0.66),
             )
-    draw_hot_air_balloon(draw, 842, 40, 1.04)
+        )
+        photo = ImageOps.fit(
+            crop.convert("RGB"),
+            (650, 355),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.32),
+        )
+
+    horizontal = Image.new("L", (650, 1), 255)
+    for x in range(180):
+        horizontal.putpixel((x, 0), round(255 * x / 180))
+    vertical = Image.new("L", (1, 355), 255)
+    for y in range(285, 355):
+        vertical.putpixel((0, y), round(255 * (354 - y) / 70))
+    mask = ImageChops.multiply(horizontal.resize(photo.size), vertical.resize(photo.size))
+    image.paste(photo, (430, 0), mask)
 
 
 def format_date(value: str) -> str:
@@ -477,8 +364,8 @@ def draw_forecast_image(
         raise ValueError("Model expectation score bands do not match the renderer")
 
     image = Image.new("RGB", IMAGE_SIZE, COLORS["background"])
+    draw_hero_background(image)
     draw = ImageDraw.Draw(image)
-    draw_hero_background(draw)
     fonts = {
         "brand": find_font(font_path, 25),
         "heading": find_title_font(font_path, 52),
@@ -487,9 +374,8 @@ def draw_forecast_image(
         "footer": find_font(font_path, 21),
     }
 
-    draw_hot_air_balloon(draw, 72, 32, 0.19)
     draw.text(
-        (96, 48),
+        (60, 48),
         "おおさか堺バルーン｜14日間の予報",
         font=fonts["brand"],
         fill=COLORS["green"],
