@@ -94,29 +94,24 @@ def select_forecast_records(
     snapshot: dict[str, Any],
     today: date,
 ) -> list[dict[str, Any]]:
+    if not isinstance(snapshot.get("records"), list):
+        raise ValueError("The snapshot must contain forecast records")
     records_by_date = {
         record["valid_date"]: record
-        for record in snapshot.get("records", [])
+        for record in snapshot["records"]
         if isinstance(record, dict)
         and isinstance(record.get("valid_date"), str)
-        and record["valid_date"] >= today.isoformat()
         and record.get("valid_hour_count") == 24
     }
-    records = [
-        records_by_date[day]
-        for day in sorted(records_by_date)
-    ][:14]
-    if len(records) != 14:
-        raise ValueError(
-            f"The snapshot must contain 14 complete upcoming days; found {len(records)}"
-        )
     expected_dates = [
-        (date.fromisoformat(records[0]["valid_date"]) + timedelta(days=offset)).isoformat()
-        for offset in range(14)
+        (today + timedelta(days=offset)).isoformat() for offset in range(1, 15)
     ]
-    if [record["valid_date"] for record in records] != expected_dates:
-        raise ValueError("The snapshot has a gap in its 14-day forecast records")
-    return records
+    if not any(day in records_by_date for day in expected_dates):
+        raise ValueError("The snapshot contains no complete forecast days after today")
+    return [
+        records_by_date.get(day, {"valid_date": day, "valid_hour_count": 0})
+        for day in expected_dates
+    ]
 
 
 def find_font(font_path: Path | None, size: int) -> ImageFont.FreeTypeFont:
@@ -441,6 +436,7 @@ def build_caption(records: list[dict[str, Any]]) -> str:
         "「飛ぶ期待度」をまとめました。\n"
         "「高め・中程度・低め」は試験モデルによる相対評価です。"
         "開催確率や運行の確定情報ではありません。\n"
+        "本日の運行情報は公式発表をご確認ください。\n"
         "詳しい予報・最新の更新はプロフィールのリンクからご覧ください。\n"
         "#おおさか堺バルーン #堺観光 #大阪観光 #気球"
     )
@@ -455,6 +451,11 @@ def draw_forecast_image(
 ) -> None:
     if len(records) != 14:
         raise ValueError(f"Expected 14 forecast records, got {len(records)}")
+    expected_dates = [
+        (today + timedelta(days=offset)).isoformat() for offset in range(1, 15)
+    ]
+    if [record.get("valid_date") for record in records] != expected_dates:
+        raise ValueError("Forecast records must cover tomorrow through 14 days ahead")
     if model.get("expectation_score_bands") != EXPECTATION_SCORE_BANDS:
         raise ValueError("Model expectation score bands do not match the renderer")
 
@@ -484,7 +485,7 @@ def draw_forecast_image(
     draw.text((58, 82), "飛ぶ予報", font=fonts["title"], fill=COLORS["ink"])
     draw.text(
         (64, 190),
-        "堺の空、14日間の気球予報",
+        "明日から14日間の気球予報",
         font=fonts["subtitle"],
         fill=COLORS["muted"],
     )
@@ -563,13 +564,19 @@ def draw_forecast_image(
             anchor="mm",
         )
         weather_code = weather.get("weather_code")
-        draw_weather_icon(
-            draw,
-            weather_code if isinstance(weather_code, int) else None,
-            center_x,
-            y + 72,
+        has_forecast = record.get("valid_hour_count") == 24
+        if has_forecast:
+            draw_weather_icon(
+                draw,
+                weather_code if isinstance(weather_code, int) else None,
+                center_x,
+                y + 72,
+            )
+        weather_label = (
+            WEATHER_LABELS.get(weather_code, "天気情報なし")
+            if has_forecast
+            else "データなし"
         )
-        weather_label = WEATHER_LABELS.get(weather_code, "天気情報なし")
         draw.text(
             (center_x, y + 116),
             weather_label,
@@ -629,7 +636,7 @@ def draw_forecast_image(
         "「高め・中程度・低め」は、試験モデルの相対スコア区分です。",
         "開催確率ではなく、実際の開催・運休を保証するものではありません。",
         "14日先の過去検証は正答率63.0%（運休割合ベースライン74.0%）です。",
-        "最終的な運行情報は必ず公式発表をご確認ください。",
+        "本日と最終的な運行情報は公式発表をご確認ください。",
     )
     for index, note in enumerate(notes):
         draw.text(

@@ -45,9 +45,10 @@ for Meta API requirements and GitHub Secrets setup.
 - The forecast wind fields are 10 m proxies and do not represent the operator's
   30 m operating criteria. Wind and gust values shown on the site are daily
   maxima converted from km/h to m/s, not current observations.
-- The calendar covers today through 13 days ahead in Japan time. Missing days
-  are marked as unavailable, not as cancellations; a retry and official link
-  remain available if the forecast or model cannot be loaded.
+- The calendar and Instagram cover tomorrow through 14 days ahead in Japan
+  time. Today is left to the official operating information. The 14th day may
+  not yet be available; missing days are marked as unavailable, not cancelled.
+  A retry and official link remain available if data cannot be loaded.
 - Always check the [official site](https://osaka-balloon.jp/) for operating
   status and reservations.
 

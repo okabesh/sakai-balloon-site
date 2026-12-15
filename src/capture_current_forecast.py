@@ -40,8 +40,10 @@ def fetch_forecast(now: datetime | None = None) -> dict[str, Any]:
     candidate = latest_run_time(reference_time)
     today = reference_time.astimezone(JST).date()
     required_dates = {
-        (today + timedelta(days=offset)).isoformat() for offset in range(14)
+        (today + timedelta(days=offset)).isoformat() for offset in range(1, 14)
     }
+    final_date = (today + timedelta(days=14)).isoformat()
+    fallback = None
     errors = []
     for hours_back in range(0, 13, 6):
         run_time = candidate - timedelta(hours=hours_back)
@@ -55,11 +57,16 @@ def fetch_forecast(now: datetime | None = None) -> dict[str, Any]:
                 raise ValueError(
                     "Missing complete JST forecast days: " + ", ".join(missing_dates)
                 )
-            return snapshot
+            if final_date in available_dates:
+                return snapshot
+            if fallback is None:
+                fallback = snapshot
         except (RuntimeError, ValueError) as exc:
             errors.append(f"{run_time.isoformat()}: {exc}")
+    if fallback is not None:
+        return fallback
     raise RuntimeError(
-        "Could not retrieve an ECMWF IFS run with 14 complete upcoming days. "
+        "Could not retrieve an ECMWF IFS run with 13 complete days starting tomorrow. "
         "Attempts: "
         + " | ".join(errors)
     )
