@@ -32,20 +32,16 @@ JST = ZoneInfo("Asia/Tokyo")
 IMAGE_SIZE = (1080, 1350)
 WEEKDAYS = ("月", "火", "水", "木", "金", "土", "日")
 COLORS = {
-    "background": "#F8F7F2",
-    "ink": "#203B4C",
-    "muted": "#6A7777",
-    "green": "#2C5968",
-    "sun": "#E6B34E",
+    "background": "#EAF4FC",
+    "ink": "#245D8C",
+    "muted": "#526675",
     "cloud": "#F8FBFC",
-    "shadow": "#EBE7DE",
-    "card": "#FFFEFB",
-    "high_bg": "#DCEEDC",
-    "high_line": "#A7CDAA",
-    "medium_bg": "#FFF0C9",
-    "medium_line": "#E7C879",
-    "low_bg": "#F9DEDA",
-    "low_line": "#DCA7A1",
+    "shadow": "#D8E6EF",
+    "card": "#FFFFFF",
+    "high": "#48A978",
+    "medium": "#E4AE49",
+    "low": "#D87575",
+    "tier_text": "#102B3B",
     "unavailable_bg": "#F2F3F2",
 }
 WEATHER_LABELS = {
@@ -287,15 +283,7 @@ def draw_weather_icon(
 
 def draw_hero_background(image: Image.Image) -> None:
     draw = ImageDraw.Draw(image)
-    start = (250, 248, 242)
-    end = (220, 239, 247)
-    for x in range(IMAGE_SIZE[0]):
-        ratio = x / (IMAGE_SIZE[0] - 1)
-        color = tuple(
-            round(start[channel] * (1 - ratio) + end[channel] * ratio)
-            for channel in range(3)
-        )
-        draw.line((x, 0, x, 354), fill=color)
+    draw.rectangle((0, 0, IMAGE_SIZE[0], 354), fill=COLORS["background"])
 
     with Image.open(HERO_PHOTO) as source:
         width, height = source.size
@@ -378,7 +366,7 @@ def draw_forecast_image(
         (60, 48),
         "おおさか堺バルーン｜14日間の予報",
         font=fonts["brand"],
-        fill=COLORS["green"],
+        fill=COLORS["ink"],
         anchor="lm",
     )
     draw.text((58, 77), "明日から14日間の", font=fonts["heading"], fill=COLORS["ink"])
@@ -386,8 +374,8 @@ def draw_forecast_image(
     draw.rounded_rectangle(
         (60, 267, 415, 307),
         radius=20,
-        fill="#FFFEFB",
-        outline="#DBD8CE",
+        fill=COLORS["card"],
+        outline="#C9DDEB",
         width=1,
     )
     draw.text(
@@ -413,9 +401,9 @@ def draw_forecast_image(
     cell_width = 136
     cell_height = 235
     tier_colors = {
-        "high": (COLORS["high_bg"], COLORS["high_line"], "#205C34"),
-        "medium": (COLORS["medium_bg"], COLORS["medium_line"], "#80510C"),
-        "low": (COLORS["low_bg"], COLORS["low_line"], "#833B37"),
+        "high": (COLORS["high"], COLORS["high"], COLORS["tier_text"]),
+        "medium": (COLORS["medium"], COLORS["medium"], COLORS["tier_text"]),
+        "low": (COLORS["low"], COLORS["low"], COLORS["tier_text"]),
         "unavailable": (
             COLORS["unavailable_bg"],
             "#DCE2DE",
@@ -444,20 +432,13 @@ def draw_forecast_image(
             width=1,
         )
         center_x = x + cell_width // 2
-        is_weekend = date.fromisoformat(record["valid_date"]).weekday()
         draw.text(
             (center_x, y + 25),
             format_date(record["valid_date"]),
             font=fit_font(
                 draw, format_date(record["valid_date"]), font_path, 24, cell_width - 12
             ),
-            fill=(
-                "#4D7895"
-                if is_weekend == 5
-                else "#B86E5D"
-                if is_weekend == 6
-                else COLORS["ink"]
-            ),
+            fill=COLORS["ink"],
             anchor="mm",
         )
         weather_code = weather.get("weather_code")
@@ -545,13 +526,13 @@ def draw_forecast_image(
     draw.rounded_rectangle(
         (80, 1140, 1000, 1232),
         radius=46,
-        fill="#245D8C",
+        fill=COLORS["ink"],
     )
     draw.text(
         (540, 1186),
         "最新の予報はプロフィールから ›",
         font=find_font(font_path, 36),
-        fill="#FFFFFF",
+        fill=COLORS["card"],
         anchor="mm",
     )
     draw.text(
