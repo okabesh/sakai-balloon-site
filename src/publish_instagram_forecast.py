@@ -138,6 +138,7 @@ def main() -> int:
     parser.add_argument("--image-url", required=True)
     parser.add_argument("--caption-file", type=Path, required=True)
     parser.add_argument("--posted-date-file", type=Path, required=True)
+    parser.add_argument("--force", action="store_true")
     parser.add_argument(
         "--api-version",
         default=os.environ.get("INSTAGRAM_GRAPH_API_VERSION", DEFAULT_API_VERSION),
@@ -158,7 +159,7 @@ def main() -> int:
                 summary.write(f"\n> {message}\n")
         return 0
 
-    if args.posted_date_file.exists():
+    if not args.force and args.posted_date_file.exists():
         last_posted_date = args.posted_date_file.read_text(encoding="utf-8").strip()
         if last_posted_date == args.date.isoformat():
             print(f"Instagram post already recorded for {last_posted_date}; skipping.")
