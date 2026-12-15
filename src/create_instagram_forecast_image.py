@@ -25,8 +25,8 @@ DEFAULT_SNAPSHOT = PROJECT_ROOT / "data" / "current_forecast.json"
 SITE_MODEL = PROJECT_ROOT / "site" / "operation_model.json"
 ROOT_MODEL = PROJECT_ROOT / "operation_model.json"
 DEFAULT_MODEL = SITE_MODEL if SITE_MODEL.is_file() else ROOT_MODEL
-SITE_PHOTO = PROJECT_ROOT / "site" / "balloon-hero.jpg"
-ROOT_PHOTO = PROJECT_ROOT / "balloon-hero.jpg"
+SITE_PHOTO = PROJECT_ROOT / "site" / "instagram-balloon.jpg"
+ROOT_PHOTO = PROJECT_ROOT / "instagram-balloon.jpg"
 HERO_PHOTO = SITE_PHOTO if SITE_PHOTO.is_file() else ROOT_PHOTO
 JST = ZoneInfo("Asia/Tokyo")
 IMAGE_SIZE = (1080, 1350)
@@ -286,20 +286,11 @@ def draw_hero_background(image: Image.Image) -> None:
     draw.rectangle((0, 0, IMAGE_SIZE[0], 354), fill=COLORS["background"])
 
     with Image.open(HERO_PHOTO) as source:
-        width, height = source.size
-        crop = source.crop(
-            (
-                round(width * 0.26),
-                round(height * 0.195),
-                round(width * 0.76),
-                round(height * 0.66),
-            )
-        )
         photo = ImageOps.fit(
-            crop.convert("RGB"),
+            source.convert("RGB"),
             (650, 355),
             method=Image.Resampling.LANCZOS,
-            centering=(0.5, 0.32),
+            centering=(0.5, 0.28),
         )
 
     horizontal = Image.new("L", (650, 1), 255)
@@ -315,6 +306,13 @@ def draw_hero_background(image: Image.Image) -> None:
 def format_date(value: str) -> str:
     parsed = date.fromisoformat(value)
     return f"{parsed.month}/{parsed.day}({WEEKDAYS[parsed.weekday()]})"
+
+
+def format_fetch_time(value: str) -> str:
+    fetched_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if fetched_at.utcoffset() is None:
+        raise ValueError("Forecast retrieval time must include a timezone")
+    return fetched_at.astimezone(JST).strftime("%Y/%m/%d %H:%M")
 
 
 def build_caption(records: list[dict[str, Any]]) -> str:
@@ -339,6 +337,7 @@ def draw_forecast_image(
     model: dict[str, Any],
     today: date,
     output_path: Path,
+    fetched_at: str,
     font_path: Path | None = None,
 ) -> None:
     if len(records) != 14:
@@ -350,6 +349,7 @@ def draw_forecast_image(
         raise ValueError("Forecast records must cover tomorrow through 14 days ahead")
     if model.get("expectation_score_bands") != EXPECTATION_SCORE_BANDS:
         raise ValueError("Model expectation score bands do not match the renderer")
+    fetch_time = format_fetch_time(fetched_at)
 
     image = Image.new("RGB", IMAGE_SIZE, COLORS["background"])
     draw_hero_background(image)
@@ -393,6 +393,13 @@ def draw_forecast_image(
         fill=COLORS["ink"],
     )
     draw.text((560, 330), "飛ぶ期待度", font=fonts["footer"], fill=COLORS["ink"])
+    draw.text(
+        (1055, 339),
+        "写真はイメージです",
+        font=find_font(font_path, 17),
+        fill=COLORS["ink"],
+        anchor="rm",
+    )
 
     left = 28
     top = 371
@@ -517,8 +524,15 @@ def draw_forecast_image(
         anchor="mm",
     )
     draw.text(
-        (540, 1085),
-        f"更新日 {today.year}/{today.month}/{today.day}｜予報データ：Open-Meteo",
+        (540, 1087),
+        f"予報取得 {fetch_time}（日本時間）",
+        font=find_font(font_path, 27),
+        fill=COLORS["ink"],
+        anchor="mm",
+    )
+    draw.text(
+        (540, 1120),
+        "予報データ：Open-Meteo",
         font=fonts["footer"],
         fill=COLORS["muted"],
         anchor="mm",
@@ -536,8 +550,24 @@ def draw_forecast_image(
         anchor="mm",
     )
     draw.text(
-        (540, 1285),
-        "「高め・中程度・低め」は飛ぶ期待度の相対評価です",
+        (145, 1272),
+        "飛ぶ期待度",
+        font=find_font(font_path, 24),
+        fill=COLORS["ink"],
+        anchor="lm",
+    )
+    for x, tier in ((340, "high"), (520, "medium"), (735, "low")):
+        draw.ellipse((x - 11, 1261, x + 11, 1283), fill=COLORS[tier])
+        draw.text(
+            (x + 20, 1272),
+            EXPECTATION_LABELS[tier],
+            font=find_font(font_path, 24),
+            fill=COLORS["ink"],
+            anchor="lm",
+        )
+    draw.text(
+        (540, 1320),
+        "試験モデルによる相対評価です",
         font=fonts["footer"],
         fill=COLORS["muted"],
         anchor="mm",
@@ -564,7 +594,9 @@ def main() -> int:
         snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
         model = json.loads(args.model.read_text(encoding="utf-8"))
         records = select_forecast_records(snapshot, today)
-        draw_forecast_image(records, model, today, args.output, args.font)
+        draw_forecast_image(
+            records, model, today, args.output, snapshot["fetched_at"], args.font
+        )
         args.caption_output.parent.mkdir(parents=True, exist_ok=True)
         args.caption_output.write_text(
             build_caption(records),

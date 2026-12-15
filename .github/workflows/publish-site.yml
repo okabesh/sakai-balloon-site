@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "styles.css"
       - "balloon-hero.jpg"
+      - "instagram-balloon.jpg"
       - "app.js"
       - "operation_model.json"
       - "data/current_forecast.json"
