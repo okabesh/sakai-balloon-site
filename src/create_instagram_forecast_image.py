@@ -39,12 +39,12 @@ COLORS = {
     "hill_dark": "#C8DFBF",
     "shadow": "#EBE7DE",
     "card": "#FFFEFB",
-    "high_bg": "#EDF7F0",
-    "high_line": "#B7D5C1",
-    "medium_bg": "#FFF8E6",
-    "medium_line": "#EAD9A9",
-    "low_bg": "#FFF5F3",
-    "low_line": "#ECC8C3",
+    "high_bg": "#DCEEDC",
+    "high_line": "#A7CDAA",
+    "medium_bg": "#FFF0C9",
+    "medium_line": "#E7C879",
+    "low_bg": "#F9DEDA",
+    "low_line": "#DCA7A1",
     "unavailable_bg": "#F2F3F2",
 }
 WEATHER_LABELS = {
@@ -131,6 +131,21 @@ def find_title_font(font_path: Path | None, size: int) -> ImageFont.FreeTypeFont
         if candidate.is_file():
             return ImageFont.truetype(str(candidate), size=size, index=0)
     return find_font(None, size)
+
+
+def fit_font(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font_path: Path | None,
+    size: int,
+    max_width: int,
+) -> ImageFont.FreeTypeFont:
+    while size >= 14:
+        font = find_font(font_path, size)
+        if draw.textlength(text, font=font) <= max_width:
+            return font
+        size -= 1
+    raise ValueError(f"Text does not fit in forecast card: {text}")
 
 
 def draw_cloud(
@@ -436,6 +451,8 @@ def build_caption(records: list[dict[str, Any]]) -> str:
         "「飛ぶ期待度」をまとめました。\n"
         "「高め・中程度・低め」は試験モデルによる相対評価です。"
         "開催確率や運行の確定情報ではありません。\n"
+        "14日先の過去検証の正答率は63.0%、運休割合ベースラインは74.0%で、"
+        "他の日数の精度は未検証です。\n"
         "本日の運行情報は公式発表をご確認ください。\n"
         "詳しい予報・最新の更新はプロフィールのリンクからご覧ください。\n"
         "#おおさか堺バルーン #堺観光 #大阪観光 #気球"
@@ -463,15 +480,11 @@ def draw_forecast_image(
     draw = ImageDraw.Draw(image)
     draw_hero_background(draw)
     fonts = {
-        "brand": find_font(font_path, 21),
-        "title": find_title_font(font_path, 79),
-        "subtitle": find_font(font_path, 24),
-        "cell_date": find_font(font_path, 17),
-        "weather": find_font(font_path, 18),
-        "metric": find_font(font_path, 14),
-        "expectation": find_font(font_path, 19),
-        "note": find_font(font_path, 18),
-        "footer": find_font(font_path, 16),
+        "brand": find_font(font_path, 25),
+        "heading": find_title_font(font_path, 52),
+        "title": find_title_font(font_path, 96),
+        "date_range": find_font(font_path, 34),
+        "footer": find_font(font_path, 21),
     }
 
     draw_hot_air_balloon(draw, 72, 32, 0.19)
@@ -482,45 +495,41 @@ def draw_forecast_image(
         fill=COLORS["green"],
         anchor="lm",
     )
-    draw.text((58, 82), "飛ぶ予報", font=fonts["title"], fill=COLORS["ink"])
-    draw.text(
-        (64, 190),
-        "明日から14日間の気球予報",
-        font=fonts["subtitle"],
-        fill=COLORS["muted"],
-    )
-    draw.text(
-        (64, 229),
-        f"{format_date(records[0]['valid_date'])}〜"
-        f"{format_date(records[-1]['valid_date'])}の飛ぶ期待度",
-        font=fonts["subtitle"],
-        fill=COLORS["ink"],
-    )
+    draw.text((58, 77), "明日から14日間の", font=fonts["heading"], fill=COLORS["ink"])
+    draw.text((58, 145), "気球予報", font=fonts["title"], fill=COLORS["ink"])
     draw.rounded_rectangle(
-        (62, 272, 390, 310),
-        radius=19,
+        (60, 267, 415, 307),
+        radius=20,
         fill="#FFFEFB",
         outline="#DBD8CE",
         width=1,
     )
     draw.text(
-        (80, 291),
+        (237, 287),
         "試験モデルによる参考情報",
         font=fonts["footer"],
         fill=COLORS["muted"],
-        anchor="lm",
+        anchor="mm",
     )
+    draw.text(
+        (64, 313),
+        f"{format_date(records[0]['valid_date'])}〜"
+        f"{format_date(records[-1]['valid_date'])}",
+        font=fonts["date_range"],
+        fill=COLORS["ink"],
+    )
+    draw.text((560, 330), "飛ぶ期待度", font=fonts["footer"], fill=COLORS["ink"])
 
     left = 28
-    top = 356
+    top = 371
     gap_x = 12
     gap_y = 18
     cell_width = 136
-    cell_height = 178
+    cell_height = 235
     tier_colors = {
-        "high": (COLORS["high_bg"], COLORS["high_line"], COLORS["green"]),
-        "medium": (COLORS["medium_bg"], COLORS["medium_line"], "#805D1C"),
-        "low": (COLORS["low_bg"], COLORS["low_line"], "#773C34"),
+        "high": (COLORS["high_bg"], COLORS["high_line"], "#205C34"),
+        "medium": (COLORS["medium_bg"], COLORS["medium_line"], "#80510C"),
+        "low": (COLORS["low_bg"], COLORS["low_line"], "#833B37"),
         "unavailable": (
             COLORS["unavailable_bg"],
             "#DCE2DE",
@@ -551,9 +560,11 @@ def draw_forecast_image(
         center_x = x + cell_width // 2
         is_weekend = date.fromisoformat(record["valid_date"]).weekday()
         draw.text(
-            (center_x, y + 20),
+            (center_x, y + 25),
             format_date(record["valid_date"]),
-            font=fonts["cell_date"],
+            font=fit_font(
+                draw, format_date(record["valid_date"]), font_path, 24, cell_width - 12
+            ),
             fill=(
                 "#4D7895"
                 if is_weekend == 5
@@ -566,21 +577,24 @@ def draw_forecast_image(
         weather_code = weather.get("weather_code")
         has_forecast = record.get("valid_hour_count") == 24
         if has_forecast:
+            icon = Image.new("RGBA", (100, 100))
             draw_weather_icon(
-                draw,
+                ImageDraw.Draw(icon),
                 weather_code if isinstance(weather_code, int) else None,
-                center_x,
-                y + 72,
+                50,
+                50,
             )
+            icon = icon.resize((130, 130), Image.Resampling.LANCZOS)
+            image.paste(icon, (center_x - 65, y + 37), icon)
         weather_label = (
             WEATHER_LABELS.get(weather_code, "天気情報なし")
             if has_forecast
             else "データなし"
         )
         draw.text(
-            (center_x, y + 116),
+            (center_x, y + 165),
             weather_label,
-            font=fonts["weather"],
+            font=fit_font(draw, weather_label, font_path, 24, cell_width - 12),
             fill=COLORS["ink"],
             anchor="mm",
         )
@@ -588,9 +602,9 @@ def draw_forecast_image(
         draw.rounded_rectangle(
             (
                 x + 10,
-                y + 148,
+                y + 190,
                 x + 10 + pill_width,
-                y + 173,
+                y + 226,
             ),
             radius=12,
             fill=background,
@@ -598,85 +612,68 @@ def draw_forecast_image(
             width=1,
         )
         draw.text(
-            (center_x, y + 137),
-            "飛ぶ期待度",
-            font=fonts["metric"],
-            fill=COLORS["muted"],
-            anchor="mm",
-        )
-        draw.text(
-            (center_x, y + 160),
+            (center_x, y + 208),
             EXPECTATION_LABELS[tier],
-            font=fonts["expectation"],
+            font=fit_font(
+                draw, EXPECTATION_LABELS[tier], font_path, 24, pill_width - 8
+            ),
             fill=foreground,
             anchor="mm",
         )
 
-    footer_y = 760
     draw.rounded_rectangle(
-        (44, footer_y + 5, 1036, 1028),
-        radius=20,
-        fill=COLORS["shadow"],
-    )
-    draw.rounded_rectangle(
-        (44, footer_y, 1036, 1023),
-        radius=20,
-        fill=COLORS["card"],
-        outline="#E2E3DA",
+        (44, 897, 1036, 1024),
+        radius=24,
+        fill="#FFF2D0",
+        outline="#E8C77B",
         width=2,
     )
     draw.text(
-        (79, footer_y + 43),
-        "予測の見方",
-        font=find_font(font_path, 27),
+        (540, 933),
+        "開催確率ではありません",
+        font=find_font(font_path, 36),
         fill=COLORS["ink"],
-        anchor="lm",
-    )
-    notes = (
-        "「高め・中程度・低め」は、試験モデルの相対スコア区分です。",
-        "開催確率ではなく、実際の開催・運休を保証するものではありません。",
-        "14日先の過去検証は正答率63.0%（運休割合ベースライン74.0%）です。",
-        "本日と最終的な運行情報は公式発表をご確認ください。",
-    )
-    for index, note in enumerate(notes):
-        draw.text(
-            (82, footer_y + 91 + index * 38),
-            f"・{note}",
-            font=fonts["note"],
-            fill=COLORS["muted"],
-        )
-    draw.text(
-        (60, 1063),
-        "予報データ：Open-Meteo｜風速・突風は地上10mの値",
-        font=fonts["footer"],
-        fill=COLORS["muted"],
+        anchor="mm",
     )
     draw.text(
-        (60, 1092),
-        f"更新日 {today.year}/{today.month}/{today.day} · 予報は更新により変わります",
+        (540, 986),
+        "本日・最終判断は公式発表をご確認ください",
+        font=find_font(font_path, 26),
+        fill=COLORS["ink"],
+        anchor="mm",
+    )
+    draw.text(
+        (540, 1053),
+        "14日先の検証：正答率63.0%／単純基準（運休割合）74.0%（他は未検証）",
         font=fonts["footer"],
         fill=COLORS["muted"],
+        anchor="mm",
+    )
+    draw.text(
+        (540, 1085),
+        f"更新日 {today.year}/{today.month}/{today.day}｜予報データ：Open-Meteo",
+        font=fonts["footer"],
+        fill=COLORS["muted"],
+        anchor="mm",
     )
     draw.rounded_rectangle(
-        (54, 1146, 1026, 1210),
-        radius=24,
-        fill="#E9F1E9",
-        outline="#C9D9C9",
-        width=1,
-    )
-    draw_hot_air_balloon(draw, 88, 1151, 0.34)
-    draw.text(
-        (124, 1178),
-        "詳しい予報はプロフィールのリンクから",
-        font=find_font(font_path, 20),
-        fill=COLORS["green"],
-        anchor="lm",
+        (80, 1140, 1000, 1232),
+        radius=46,
+        fill="#245D8C",
     )
     draw.text(
-        (60, 1260),
-        "運行の最終判断は必ず公式発表をご確認ください",
+        (540, 1186),
+        "最新の予報はプロフィールから ›",
+        font=find_font(font_path, 36),
+        fill="#FFFFFF",
+        anchor="mm",
+    )
+    draw.text(
+        (540, 1285),
+        "「高め・中程度・低め」は飛ぶ期待度の相対評価です",
         font=fonts["footer"],
         fill=COLORS["muted"],
+        anchor="mm",
     )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
