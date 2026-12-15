@@ -35,18 +35,33 @@ def latest_run_time(now: datetime) -> datetime:
     )
 
 
-def fetch_forecast(now: datetime | None = None) -> tuple[dict[str, Any], datetime]:
+def fetch_forecast(now: datetime | None = None) -> dict[str, Any]:
     reference_time = now or datetime.now(timezone.utc)
     candidate = latest_run_time(reference_time)
+    today = reference_time.astimezone(JST).date().isoformat()
     errors = []
     for hours_back in range(0, 13, 6):
         run_time = candidate - timedelta(hours=hours_back)
         try:
-            return fetch_single_run(run_time, required_forecast_days(15)), run_time
-        except RuntimeError as exc:
+            payload = fetch_single_run(run_time, required_forecast_days(15))
+            fetched_at = datetime.now(timezone.utc)
+            snapshot = build_snapshot(payload, fetched_at, run_time)
+            upcoming_records = [
+                record
+                for record in snapshot["records"]
+                if record["valid_date"] >= today
+            ]
+            if len(upcoming_records) < 14:
+                raise ValueError(
+                    f"Only {len(upcoming_records)} complete upcoming JST days; "
+                    "expected at least 14"
+                )
+            return snapshot
+        except (RuntimeError, ValueError) as exc:
             errors.append(f"{run_time.isoformat()}: {exc}")
     raise RuntimeError(
-        "Could not retrieve an available ECMWF IFS run. Attempts: "
+        "Could not retrieve an ECMWF IFS run with 14 complete upcoming days. "
+        "Attempts: "
         + " | ".join(errors)
     )
 
@@ -141,13 +156,12 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        payload, forecast_run_time = fetch_forecast()
-        fetched_at = datetime.now(timezone.utc)
-        snapshot = build_snapshot(payload, fetched_at, forecast_run_time)
-    except (RuntimeError, ValueError) as exc:
+        snapshot = fetch_forecast()
+    except RuntimeError as exc:
         print(f"Forecast capture failed: {exc}", file=sys.stderr)
         return 1
 
+    fetched_at = datetime.fromisoformat(snapshot["fetched_at"])
     timestamp = fetched_at.strftime("%Y%m%dT%H%M%SZ")
     args.archive_dir.mkdir(parents=True, exist_ok=True)
     archive_path = args.archive_dir / f"forecast_{timestamp}.json"
