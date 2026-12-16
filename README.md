@@ -26,7 +26,7 @@ parameters in this repository. It does not include training labels, historical
 operation data, or model evaluation datasets.
 
 The daily schedule also creates a 14-day forecast JPEG and publishes it to
-Instagram at 07:10 JST. See [Instagram automation](docs/instagram_automation.md)
+Instagram at 03:00 JST. See [Instagram automation](docs/instagram_automation.md)
 for Meta API requirements and GitHub Secrets setup.
 
 ## Data and limitations

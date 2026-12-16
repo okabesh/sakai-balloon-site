@@ -15,8 +15,8 @@ on:
       - "src/**"
       - ".github/workflows/publish-site.yml"
   schedule:
-    - cron: "0 */6 * * *"
-    - cron: "10 22 * * *"
+    - cron: "0 0,6,12 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       publish_instagram:
@@ -83,7 +83,7 @@ jobs:
 
       - name: Install Instagram image dependencies
         if: >-
-          (github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          (github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)
         continue-on-error: true
         run: |
@@ -94,7 +94,7 @@ jobs:
       - name: Generate Instagram forecast image
         id: instagram_card
         if: >-
-          (github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          (github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)
         continue-on-error: true
         run: |
@@ -118,7 +118,7 @@ jobs:
 
       - name: Report Instagram image generation failure
         if: >-
-          ((github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          ((github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
           steps.instagram_card.outcome != 'success'
         run: |
@@ -127,7 +127,7 @@ jobs:
 
       - name: Check prior Instagram post
         if: >-
-          ((github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          ((github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
           steps.instagram_card.outcome == 'success'
         run: |
@@ -137,7 +137,7 @@ jobs:
       - name: Publish forecast to Instagram
         id: instagram_publish
         if: >-
-          ((github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          ((github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
           steps.instagram_card.outcome == 'success'
         env:
@@ -159,7 +159,7 @@ jobs:
 
       - name: Commit Instagram post date
         if: >-
-          ((github.event_name == 'schedule' && github.event.schedule == '10 22 * * *') ||
+          ((github.event_name == 'schedule' && github.event.schedule == '0 18 * * *') ||
           (github.event_name == 'workflow_dispatch' && inputs.publish_instagram)) &&
           steps.instagram_card.outcome == 'success' &&
           steps.instagram_publish.outcome == 'success'
