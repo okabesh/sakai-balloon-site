@@ -1,0 +1,1643 @@
+{
+  "schema_version": "1.0.0",
+  "models": {
+    "1": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.216438356164383,
+          4.301369863013699,
+          17.182271232876715,
+          20.8027397260274,
+          14.466027397260275,
+          36.85260273972603,
+          0.010533303210463413,
+          0.24230354510344715,
+          8.032876712328767
+        ],
+        "scale": [
+          11.798641826859939,
+          5.847104262834863,
+          8.503084670282565,
+          8.483336972708996,
+          6.302701908048258,
+          14.11599986291639,
+          0.7509974253411031,
+          0.6141505586456893,
+          18.835961341798612
+        ]
+      },
+      "coefficients": [
+        0.18782518238017498,
+        0.2918712527693576,
+        -0.3844821958416533,
+        0.06370673852996957,
+        0.7004785194014596,
+        1.1904149104180948,
+        -0.007436417593595292,
+        0.31952311289682056,
+        -0.09006858040676291
+      ],
+      "intercept": -0.6421282183516062,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 1,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 365
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 1,
+        "tested_rows": 183,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7650273224043715,
+          "precision_cancelled": 0.5454545454545454,
+          "recall_cancelled": 0.625,
+          "false_positive_rate_operated": 0.18518518518518517,
+          "false_negative_rate_cancelled": 0.375,
+          "f1_cancelled": 0.5825242718446602,
+          "brier_score": 0.16507245092730516,
+          "confusion_matrix": [
+            110,
+            25,
+            18,
+            30
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.8183641975308642
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7377049180327869,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22198044374592046,
+          "confusion_matrix": [
+            135,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "2": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          4.761369863013698,
+          3.978082191780822,
+          17.132534246575343,
+          20.845479452054796,
+          14.409041095890409,
+          36.404657534246574,
+          0.018815707830259425,
+          0.23831760826653287,
+          6.772602739726027
+        ],
+        "scale": [
+          11.503284261827439,
+          5.606215889170184,
+          8.49603047340295,
+          8.524225757810838,
+          6.379169904426751,
+          14.063687047707933,
+          0.760897282284749,
+          0.6032296515761212,
+          17.017326064233206
+        ]
+      },
+      "coefficients": [
+        -0.35032387098588164,
+        0.6218295361298938,
+        -0.47395828083990266,
+        0.1275869597967413,
+        1.034115375930057,
+        0.9054215734122494,
+        0.041908422966176535,
+        0.457714366215135,
+        0.07073478410888984
+      ],
+      "intercept": -0.6567633805886047,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 2,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 365
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 2,
+        "tested_rows": 183,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7923497267759563,
+          "precision_cancelled": 0.5833333333333334,
+          "recall_cancelled": 0.7291666666666666,
+          "false_positive_rate_operated": 0.18518518518518517,
+          "false_negative_rate_cancelled": 0.2708333333333333,
+          "f1_cancelled": 0.6481481481481481,
+          "brier_score": 0.164133908679014,
+          "confusion_matrix": [
+            110,
+            25,
+            13,
+            35
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.8157407407407408
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7377049180327869,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22198044374592046,
+          "confusion_matrix": [
+            135,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "3": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.2480769230769235,
+          4.035714285714286,
+          17.07526923076923,
+          20.787087912087912,
+          14.19010989010989,
+          35.93901098901099,
+          0.022802411697475246,
+          0.22970911488665807,
+          6.804945054945055
+        ],
+        "scale": [
+          13.579111772187288,
+          5.915739787807495,
+          8.441145134740697,
+          8.421288648939365,
+          6.487465597445127,
+          14.487334942877933,
+          0.7548359470432725,
+          0.6139515173122816,
+          16.787877551652823
+        ]
+      },
+      "coefficients": [
+        0.4160555042584324,
+        0.10581092962897166,
+        -0.49429086981404835,
+        0.13123233937350218,
+        0.4129000323659395,
+        0.7408808162861344,
+        -0.2010805401234913,
+        0.1628655111430511,
+        -0.025783937466090676
+      ],
+      "intercept": -0.5791179298828385,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 3,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 3,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.5,
+          "recall_cancelled": 0.5833333333333334,
+          "false_positive_rate_operated": 0.208955223880597,
+          "false_negative_rate_cancelled": 0.4166666666666667,
+          "f1_cancelled": 0.5384615384615384,
+          "brier_score": 0.19480728310423767,
+          "confusion_matrix": [
+            106,
+            28,
+            20,
+            28
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.7411380597014925
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "4": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.427582417582418,
+          5.881868131868132,
+          17.074315934065933,
+          20.697802197802194,
+          13.073626373626377,
+          35.57170329670329,
+          0.010146239405813181,
+          0.22396474612671063,
+          13.208791208791208
+        ],
+        "scale": [
+          13.169169526717587,
+          7.234669340483177,
+          8.389835298562115,
+          8.354514184414171,
+          5.944784123749638,
+          13.236687127441268,
+          0.7565728165732478,
+          0.6142755241263814,
+          23.363828756075478
+        ]
+      },
+      "coefficients": [
+        0.09398119298530985,
+        0.26212162364461344,
+        0.18821108002167125,
+        -0.5476392071308721,
+        0.5060998015821675,
+        0.8608484888359854,
+        -0.14318574809542753,
+        0.1196828318677435,
+        0.05119158642580475
+      ],
+      "intercept": -0.5952692189339912,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 4,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 4,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7252747252747253,
+          "precision_cancelled": 0.47761194029850745,
+          "recall_cancelled": 0.6808510638297872,
+          "false_positive_rate_operated": 0.25925925925925924,
+          "false_negative_rate_cancelled": 0.3191489361702128,
+          "f1_cancelled": 0.5614035087719298,
+          "brier_score": 0.19068953680317755,
+          "confusion_matrix": [
+            100,
+            35,
+            15,
+            32
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 47
+          },
+          "roc_auc": 0.76548463356974
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7417582417582418,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22102795055085023,
+          "confusion_matrix": [
+            135,
+            0,
+            47,
+            0
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 47
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "5": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.5952197802197805,
+          6.184065934065934,
+          17.060074175824177,
+          20.650274725274727,
+          12.867582417582419,
+          35.137637362637356,
+          0.013209653253731675,
+          0.19051461128851988,
+          14.43131868131868
+        ],
+        "scale": [
+          15.265775364493257,
+          7.200554691395974,
+          8.420556820844414,
+          8.525815673093044,
+          5.74088323423682,
+          13.768473540981727,
+          0.7552776372898439,
+          0.6269652131947765,
+          24.058495733158345
+        ]
+      },
+      "coefficients": [
+        0.23077195277473925,
+        0.5560195231581467,
+        -0.02035637286873352,
+        -0.30238792793150604,
+        1.0122850132357477,
+        0.4912728827524694,
+        -0.15152039455993754,
+        0.20250567490472013,
+        -0.549610393994291
+      ],
+      "intercept": -0.5982656763587783,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 5,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 5,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7637362637362637,
+          "precision_cancelled": 0.5396825396825397,
+          "recall_cancelled": 0.7083333333333334,
+          "false_positive_rate_operated": 0.21641791044776118,
+          "false_negative_rate_cancelled": 0.2916666666666667,
+          "f1_cancelled": 0.6126126126126126,
+          "brier_score": 0.16552400895139893,
+          "confusion_matrix": [
+            105,
+            29,
+            14,
+            34
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.8249378109452736
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "6": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          4.66695054945055,
+          7.101648351648351,
+          17.17739835164835,
+          20.50302197802198,
+          12.01291208791209,
+          34.770054945054945,
+          0.00625910040857916,
+          0.1954492142394079,
+          18.285714285714285
+        ],
+        "scale": [
+          14.651275186889034,
+          7.5747627190539655,
+          8.331506732396926,
+          8.225033263539434,
+          5.383417077640548,
+          12.965622720272773,
+          0.7472663853710396,
+          0.6351010766876201,
+          25.839332704226052
+        ]
+      },
+      "coefficients": [
+        -0.09776461521804074,
+        0.2542239932787498,
+        0.32868978829465256,
+        -0.623578097238334,
+        0.19585909141588992,
+        0.8819791886672842,
+        -0.03566171300275569,
+        0.14676905475781904,
+        -0.1190315838921418
+      ],
+      "intercept": -0.586794995718273,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 6,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 6,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6483516483516484,
+          "precision_cancelled": 0.38571428571428573,
+          "recall_cancelled": 0.5625,
+          "false_positive_rate_operated": 0.3208955223880597,
+          "false_negative_rate_cancelled": 0.4375,
+          "f1_cancelled": 0.4576271186440678,
+          "brier_score": 0.2234775251268681,
+          "confusion_matrix": [
+            91,
+            43,
+            21,
+            27
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.6739738805970149
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "7": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          4.673626373626374,
+          7.873626373626373,
+          17.330958791208793,
+          20.558516483516485,
+          11.803846153846152,
+          35.87307692307692,
+          0.03626682108559697,
+          0.18155578917519194,
+          21.28021978021978
+        ],
+        "scale": [
+          10.927074502312347,
+          8.153437017667008,
+          8.232347373032788,
+          8.132522485367195,
+          5.6012544256770305,
+          12.834863680514085,
+          0.7517572958791655,
+          0.6329164093288807,
+          27.375864559703995
+        ]
+      },
+      "coefficients": [
+        0.11154333907139327,
+        0.2942991564388484,
+        0.35139510294793996,
+        -0.5742908240781798,
+        0.5851983164731962,
+        0.21495255358593568,
+        -0.02339258223721772,
+        -0.03795624598991472,
+        -0.32867316617176656
+      ],
+      "intercept": -0.5764143044979516,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 7,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 7,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6538461538461539,
+          "precision_cancelled": 0.38095238095238093,
+          "recall_cancelled": 0.5,
+          "false_positive_rate_operated": 0.291044776119403,
+          "false_negative_rate_cancelled": 0.5,
+          "f1_cancelled": 0.43243243243243246,
+          "brier_score": 0.22587704249004173,
+          "confusion_matrix": [
+            95,
+            39,
+            24,
+            24
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.6337064676616916
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "8": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.531318681318681,
+          7.862637362637362,
+          17.30528846153846,
+          20.56401098901099,
+          12.254945054945056,
+          36.45164835164835,
+          -0.014242095229264198,
+          0.14104925810152102,
+          21.521978021978022
+        ],
+        "scale": [
+          12.660456453135444,
+          8.27367264148058,
+          8.227200175468536,
+          8.197560368785291,
+          5.923301235329297,
+          13.860576258078659,
+          0.7408903002866902,
+          0.6564935890422611,
+          27.714638105488554
+        ]
+      },
+      "coefficients": [
+        0.002960102313391359,
+        -0.09670580765138176,
+        0.3632993832447845,
+        -0.5684700048490049,
+        0.4140977716058495,
+        0.19399166805894968,
+        0.07799354330452758,
+        -0.08008367162851548,
+        0.13778877236219725
+      ],
+      "intercept": -0.5690400828614642,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 8,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 8,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6263736263736264,
+          "precision_cancelled": 0.3387096774193548,
+          "recall_cancelled": 0.4375,
+          "false_positive_rate_operated": 0.30597014925373134,
+          "false_negative_rate_cancelled": 0.5625,
+          "f1_cancelled": 0.38181818181818183,
+          "brier_score": 0.22770033538828854,
+          "confusion_matrix": [
+            93,
+            41,
+            27,
+            21
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.5884639303482587
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "9": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.185714285714286,
+          8.010989010989011,
+          17.234021978021982,
+          20.448351648351647,
+          12.143956043956043,
+          36.20879120879121,
+          0.013622704449254081,
+          0.19346955667397392,
+          19.456043956043956
+        ],
+        "scale": [
+          12.422981286721617,
+          8.424186145181649,
+          8.184725094536978,
+          7.979948946893379,
+          5.749127192069709,
+          13.382269706401368,
+          0.7409882126320688,
+          0.6429000087915664,
+          26.88714186254332
+        ]
+      },
+      "coefficients": [
+        -0.02518071102512743,
+        0.054471179199797846,
+        0.017985674874563175,
+        -0.2787315174308625,
+        0.29038983321591255,
+        0.2798092037662043,
+        0.13747082700042002,
+        -0.2717635005326725,
+        0.04311656679547064
+      ],
+      "intercept": -0.576360935619573,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 9,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 9,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6428571428571429,
+          "precision_cancelled": 0.33962264150943394,
+          "recall_cancelled": 0.375,
+          "false_positive_rate_operated": 0.26119402985074625,
+          "false_negative_rate_cancelled": 0.625,
+          "f1_cancelled": 0.3564356435643564,
+          "brier_score": 0.23108068396214065,
+          "confusion_matrix": [
+            99,
+            35,
+            30,
+            18
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.5749378109452736
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "10": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.860384615384615,
+          8.697802197802197,
+          17.178217032967037,
+          20.385164835164836,
+          12.558241758241758,
+          37.331043956043956,
+          0.06261533076742201,
+          0.19687902196058976,
+          21.645604395604394
+        ],
+        "scale": [
+          14.40308852964288,
+          8.573335586675318,
+          8.254410790244538,
+          8.19922602386419,
+          6.0071489632626625,
+          14.58863580032593,
+          0.7554019186952629,
+          0.6218407451238972,
+          27.12816968703882
+        ]
+      },
+      "coefficients": [
+        0.2582892262636877,
+        -0.04241889517922678,
+        0.5425379032256853,
+        -0.7749037582131285,
+        0.3125999792550695,
+        0.13154736733479971,
+        0.1504227802524088,
+        -0.041047258363962745,
+        -0.25539838915145746
+      ],
+      "intercept": -0.5901665740263741,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 10,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 10,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6483516483516484,
+          "precision_cancelled": 0.33962264150943394,
+          "recall_cancelled": 0.3829787234042553,
+          "false_positive_rate_operated": 0.25925925925925924,
+          "false_negative_rate_cancelled": 0.6170212765957447,
+          "f1_cancelled": 0.36,
+          "brier_score": 0.23041671099019906,
+          "confusion_matrix": [
+            100,
+            35,
+            29,
+            18
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 47
+          },
+          "roc_auc": 0.5583924349881797
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7417582417582418,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22102795055085023,
+          "confusion_matrix": [
+            135,
+            0,
+            47,
+            0
+          ],
+          "support": {
+            "operated_assumed": 135,
+            "weather_cancelled": 47
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "11": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.465769230769232,
+          8.291208791208792,
+          17.219335164835165,
+          20.423076923076923,
+          13.195329670329672,
+          38.583241758241755,
+          -0.010888218410293977,
+          0.16939550255085442,
+          20.815934065934066
+        ],
+        "scale": [
+          12.566253898662348,
+          8.457575424157168,
+          8.348880376853245,
+          8.263418350793858,
+          6.74502707747959,
+          15.300643505709349,
+          0.7617756417223589,
+          0.6252075512131003,
+          27.5570670411011
+        ]
+      },
+      "coefficients": [
+        0.10815153625216971,
+        -0.23025283307288885,
+        -0.013151629813399228,
+        -0.29522336465773014,
+        0.010533817171603434,
+        0.2746628711328698,
+        0.22202524537708665,
+        -0.08204987972044443,
+        0.13592174971173687
+      ],
+      "intercept": -0.5667204491455238,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 11,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 11,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6098901098901099,
+          "precision_cancelled": 0.2982456140350877,
+          "recall_cancelled": 0.3541666666666667,
+          "false_positive_rate_operated": 0.29850746268656714,
+          "false_negative_rate_cancelled": 0.6458333333333334,
+          "f1_cancelled": 0.3238095238095238,
+          "brier_score": 0.2375538445191817,
+          "confusion_matrix": [
+            94,
+            40,
+            31,
+            17
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.527363184079602
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "12": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          5.556043956043957,
+          8.637362637362637,
+          17.084054945054945,
+          20.22417582417582,
+          12.587087912087911,
+          37.4434065934066,
+          0.005198405585569849,
+          0.1782804709902544,
+          22.623626373626372
+        ],
+        "scale": [
+          13.38003974099462,
+          8.369904857884144,
+          8.338281361792106,
+          8.229684819774214,
+          5.941636774803728,
+          14.40701849105896,
+          0.7465810522288274,
+          0.6409413254704035,
+          27.989275654875016
+        ]
+      },
+      "coefficients": [
+        0.208073425249097,
+        -0.1400383508783832,
+        -0.3873781561735794,
+        0.0905811409008819,
+        0.015675248390763643,
+        0.35287092719242397,
+        0.10633456067181118,
+        -0.0066886808509985015,
+        -0.0973910143074552
+      ],
+      "intercept": -0.5744194053551396,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 12,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 12,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6263736263736264,
+          "precision_cancelled": 0.2826086956521739,
+          "recall_cancelled": 0.2708333333333333,
+          "false_positive_rate_operated": 0.2462686567164179,
+          "false_negative_rate_cancelled": 0.7291666666666666,
+          "f1_cancelled": 0.2765957446808511,
+          "brier_score": 0.21999166919314878,
+          "confusion_matrix": [
+            101,
+            33,
+            35,
+            13
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.6002798507462688
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "13": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          3.8056043956043957,
+          8.098901098901099,
+          17.063148351648355,
+          20.281593406593405,
+          12.710714285714285,
+          37.71373626373626,
+          -0.018303353402794827,
+          0.2300724420816038,
+          21.939560439560438
+        ],
+        "scale": [
+          8.82262148737161,
+          8.333112745138255,
+          8.29431692469142,
+          8.22427502329887,
+          6.058661997840912,
+          14.803896810151308,
+          0.7499681629029545,
+          0.619902745017948,
+          27.972841535014823
+        ]
+      },
+      "coefficients": [
+        0.38098970891271283,
+        -0.40104035838353025,
+        -0.28395051493395584,
+        0.013165669125291468,
+        0.06894011943144839,
+        -0.1282100726749072,
+        -0.26330725088055706,
+        -0.02963283464535493,
+        -0.012501463815364244
+      ],
+      "intercept": -0.5782524649333654,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 13,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 364
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 13,
+        "tested_rows": 182,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6593406593406593,
+          "precision_cancelled": 0.3157894736842105,
+          "recall_cancelled": 0.25,
+          "false_positive_rate_operated": 0.19402985074626866,
+          "false_negative_rate_cancelled": 0.75,
+          "f1_cancelled": 0.27906976744186046,
+          "brier_score": 0.22000141691266414,
+          "confusion_matrix": [
+            108,
+            26,
+            36,
+            12
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": 0.5422885572139303
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7362637362637363,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22226432760757592,
+          "confusion_matrix": [
+            134,
+            0,
+            48,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 48
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    },
+    "14": {
+      "schema_version": "1.1.0",
+      "model_type": "logistic_regression",
+      "threshold": 0.5,
+      "expectation_score_bands": {
+        "high_max_cancellation_score": 0.4,
+        "low_min_cancellation_score": 0.6
+      },
+      "feature_columns": [
+        "precipitation_sum_mm",
+        "precipitation_hours",
+        "temperature_2m_mean_c",
+        "temperature_2m_max_c",
+        "wind_speed_10m_max_kmh",
+        "wind_gusts_10m_max_kmh",
+        "wind_direction_sin",
+        "wind_direction_cos",
+        "weather_code"
+      ],
+      "standardization": {
+        "mean": [
+          4.362209944751381,
+          7.955801104972376,
+          16.758919889502764,
+          19.96491712707182,
+          12.831767955801107,
+          38.26850828729282,
+          -0.0033170162123140347,
+          0.12665140939407316,
+          20.906077348066297
+        ],
+        "scale": [
+          9.710057528953765,
+          8.157173709181798,
+          8.334748648580758,
+          8.406933544578923,
+          6.227200329695159,
+          14.65270334970142,
+          0.7511134823191168,
+          0.6479019637108626,
+          26.227900807068007
+        ]
+      },
+      "coefficients": [
+        0.17513641733772983,
+        -0.3493217722196232,
+        -0.5013940962024669,
+        0.21242858206206175,
+        0.2367654960062314,
+        -0.00922310729078107,
+        -0.010132208964790824,
+        -0.07464664626994053,
+        0.26936130113890466
+      ],
+      "intercept": -0.5695997791901042,
+      "training_data": {
+        "provider": "Open-Meteo Single Runs API",
+        "forecast_model": "ecmwf_ifs",
+        "lead_days_nominal": 14,
+        "start_date": "2025-12-01",
+        "end_date": "2026-11-30",
+        "rows": 362
+      },
+      "validation": {
+        "method": "four-fold expanding-window time-series validation",
+        "lead_days_nominal": 14,
+        "tested_rows": 181,
+        "metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.6298342541436464,
+          "precision_cancelled": 0.3,
+          "recall_cancelled": 0.3191489361702128,
+          "false_positive_rate_operated": 0.26119402985074625,
+          "false_negative_rate_cancelled": 0.6808510638297872,
+          "f1_cancelled": 0.30927835051546393,
+          "brier_score": 0.23718897234476022,
+          "confusion_matrix": [
+            99,
+            35,
+            32,
+            15
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 47
+          },
+          "roc_auc": 0.5171483010479517
+        },
+        "baseline_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.7403314917127072,
+          "precision_cancelled": 0.0,
+          "recall_cancelled": 0.0,
+          "false_positive_rate_operated": 0.0,
+          "false_negative_rate_cancelled": 1.0,
+          "f1_cancelled": 0.0,
+          "brier_score": 0.22216628206281477,
+          "confusion_matrix": [
+            134,
+            0,
+            47,
+            0
+          ],
+          "support": {
+            "operated_assumed": 134,
+            "weather_cancelled": 47
+          },
+          "roc_auc": null
+        }
+      },
+      "limitations": [
+        "バックテストは指定された名目リード日数の予報のみを対象とする",
+        "予報runの初期化時刻と実際の公開時刻は異なる",
+        "運行ラベルには予約カレンダーからの推定値を含む",
+        "出力スコアは確率として較正されていない"
+      ]
+    }
+  }
+}

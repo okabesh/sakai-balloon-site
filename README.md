@@ -1,7 +1,7 @@
 # 飛ぶ予報｜おおさか堺バルーン
 
 An unofficial, experimental operating outlook for Osaka Sakai Balloon. A
-logistic-regression model displays the relative "飛ぶ期待度" as 高め,
+set of logistic-regression models displays the relative "飛ぶ期待度" as 高め,
 中程度, or 低め from ECMWF IFS forecasts. It is not an official decision or
 calibrated probability.
 
@@ -33,15 +33,14 @@ for Meta API requirements and GitHub Secrets setup.
 
 - Weather data: [Open-Meteo](https://open-meteo.com/), licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The displayed estimate uses a fixed-threshold logistic-regression model
-  trained on 362 archived ECMWF IFS forecasts from a nominal 14-day lead.
-- Its 14-day time-series backtest accuracy was 63.0%, below the 74.0%
-  cancellation-prevalence baseline. It misclassified 68.1% of cancellations
-  and 26.1% of operated days.
-- Only the 14-day lead was validated; other lead times are experimental. The
-  model score is not calibrated, so the page does not display it as a
-  probability. Training labels include operation assumptions from a booking
-  calendar.
+- Separate models cover nominal 1–14 day leads. The model whose training lead
+  is closest to the current forecast lead is selected; ties select the shorter lead.
+  Leads without a matching model are shown as unavailable.
+- Time-series validation used only 00 UTC runs. Applying the models to runs
+  initialized at other hours has not been validated. For example, the 13-day
+  model missed 75.0% of cancellations in its backtest.
+- The model scores are not calibrated probabilities. Training labels include
+  operation assumptions from a booking calendar.
 - The forecast wind fields are 10 m proxies and do not represent the operator's
   30 m operating criteria. Wind and gust values shown on the site are daily
   maxima converted from km/h to m/s, not current observations.

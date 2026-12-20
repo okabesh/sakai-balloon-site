@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#eaf4fc">
     <title>飛ぶ予報｜おおさか堺バルーン 14日間の飛ぶ期待度</title>
     <link rel="stylesheet" href="styles.css?v=tomorrow-v1">
-    <script src="app.js?v=tomorrow-v1" defer></script>
+    <script src="app.js?v=lead-models-v1" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -92,14 +92,13 @@
         <aside class="model-warning" aria-label="予測の信頼性について">
           <strong>予測の信頼性について</strong>
           <p id="model-warning-summary">
-            14日先の過去検証では正答率63.0%（運休割合ベースライン74.0%）でした。
-            実際の運休を見逃すこともあり、その他の日数の精度は未検証です。
+            13日前モデルの過去検証では運休の75.0%を見逃しました。
             予測は参考情報としてご利用ください。
           </p>
           <details class="model-details">
             <summary>検証条件と予測の限界</summary>
             <ul id="model-details-list">
-              <li>過去予報を使った検証は14日前のみです。他のリード日数の精度は未検証です。</li>
+              <li>00 UTCに初期化された予報で検証しており、他の時刻の予報への適用は未検証です。</li>
               <li>実際の運行結果ではなく、予約カレンダーから推定したラベルを含みます。</li>
               <li>運行の最終判断は公式サイトの発表をご確認ください。</li>
             </ul>
@@ -138,7 +137,7 @@
             <h3>試験中の運行見込み</h3>
             <p>
               ロジスティック回帰モデルが天気予報から「飛ぶ期待度」を試験的に推定します。
-              過去の14日前検証では単純ベースラインを下回り、他の日数の精度も未検証です。
+              過去検証では多くの運休を見逃し、他の初期化時刻の予報への適用は未検証です。
               「高め・中程度・低め」はモデルの相対スコア区分で、開催確率ではありません。
             </p>
           </article>

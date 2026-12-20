@@ -18,12 +18,14 @@ from forecast_expectation import (
     EXPECTATION_SCORE_BANDS,
     cancellation_score,
     expectation_tier,
+    forecast_model_lead,
+    validate_model_bundle,
 )
 
 
 DEFAULT_SNAPSHOT = PROJECT_ROOT / "data" / "current_forecast.json"
-SITE_MODEL = PROJECT_ROOT / "site" / "operation_model.json"
-ROOT_MODEL = PROJECT_ROOT / "operation_model.json"
+SITE_MODEL = PROJECT_ROOT / "site" / "operation_models.json"
+ROOT_MODEL = PROJECT_ROOT / "operation_models.json"
 DEFAULT_MODEL = SITE_MODEL if SITE_MODEL.is_file() else ROOT_MODEL
 SITE_PHOTO = PROJECT_ROOT / "site" / "instagram-balloon.jpg"
 ROOT_PHOTO = PROJECT_ROOT / "instagram-balloon.jpg"
@@ -315,17 +317,18 @@ def format_fetch_time(value: str) -> str:
     return fetched_at.astimezone(JST).strftime("%Y/%m/%d %H:%M")
 
 
-def build_caption(records: list[dict[str, Any]]) -> str:
+def build_caption(records: list[dict[str, Any]], models: dict[str, Any]) -> str:
     first_date = date.fromisoformat(records[0]["valid_date"])
     last_date = date.fromisoformat(records[-1]["valid_date"])
+    miss_rate = models["models"]["13"]["validation"]["metrics"]["false_negative_rate_cancelled"]
     return (
         f"【堺の気球｜14日間の予報】\n"
         f"{first_date.month}/{first_date.day}〜{last_date.month}/{last_date.day}の"
         "「飛ぶ期待度」をまとめました。\n"
         "「高め・中程度・低め」は試験モデルによる相対評価です。"
         "開催確率や運行の確定情報ではありません。\n"
-        "14日先の過去検証の正答率は63.0%、運休割合ベースラインは74.0%で、"
-        "他の日数の精度は未検証です。\n"
+        f"13日前モデルの過去検証では運休の{miss_rate:.1%}を見逃しました。"
+        "検証は00 UTCの予報で行い、異なる時刻の予報への適用は未検証です。\n"
         "本日の運行情報は公式発表をご確認ください。\n"
         "詳しい予報・最新の更新はプロフィールのリンクからご覧ください。\n"
         "#おおさか堺バルーン #堺観光 #大阪観光 #気球"
@@ -334,10 +337,10 @@ def build_caption(records: list[dict[str, Any]]) -> str:
 
 def draw_forecast_image(
     records: list[dict[str, Any]],
-    model: dict[str, Any],
+    models: dict[str, Any],
     today: date,
     output_path: Path,
-    fetched_at: str,
+    snapshot: dict[str, Any],
     font_path: Path | None = None,
 ) -> None:
     if len(records) != 14:
@@ -347,9 +350,9 @@ def draw_forecast_image(
     ]
     if [record.get("valid_date") for record in records] != expected_dates:
         raise ValueError("Forecast records must cover tomorrow through 14 days ahead")
-    if model.get("expectation_score_bands") != EXPECTATION_SCORE_BANDS:
-        raise ValueError("Model expectation score bands do not match the renderer")
-    fetch_time = format_fetch_time(fetched_at)
+    validate_model_bundle(models)
+    fetch_time = format_fetch_time(snapshot["fetched_at"])
+    miss_rate = models["models"]["13"]["validation"]["metrics"]["false_negative_rate_cancelled"]
 
     image = Image.new("RGB", IMAGE_SIZE, COLORS["background"])
     draw_hero_background(image)
@@ -423,8 +426,10 @@ def draw_forecast_image(
         x = left + column * (cell_width + gap_x)
         y = top + row * (cell_height + gap_y)
         weather = record.get("weather") or {}
-        score = cancellation_score(weather, model)
-        tier = expectation_tier(score, model["expectation_score_bands"])
+        lead = forecast_model_lead(record, snapshot)
+        model = models["models"][str(lead)] if lead is not None else None
+        score = cancellation_score(weather, model) if model is not None else None
+        tier = expectation_tier(score, EXPECTATION_SCORE_BANDS)
         background, border, foreground = tier_colors[tier]
         draw.rounded_rectangle(
             (x + 1, y + 4, x + cell_width + 1, y + cell_height + 4),
@@ -518,7 +523,7 @@ def draw_forecast_image(
     )
     draw.text(
         (540, 1053),
-        "14日先の検証：正答率63.0%／単純基準（運休割合）74.0%（他は未検証）",
+        f"13日前モデルの検証：運休の{miss_rate:.1%}を見逃し（00 UTC予報）",
         font=fonts["footer"],
         fill=COLORS["muted"],
         anchor="mm",
@@ -595,11 +600,11 @@ def main() -> int:
         model = json.loads(args.model.read_text(encoding="utf-8"))
         records = select_forecast_records(snapshot, today)
         draw_forecast_image(
-            records, model, today, args.output, snapshot["fetched_at"], args.font
+            records, model, today, args.output, snapshot, args.font
         )
         args.caption_output.parent.mkdir(parents=True, exist_ok=True)
         args.caption_output.write_text(
-            build_caption(records),
+            build_caption(records, model),
             encoding="utf-8",
         )
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:

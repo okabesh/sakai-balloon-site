@@ -10,6 +10,7 @@ on:
       - "instagram-balloon.jpg"
       - "app.js"
       - "operation_model.json"
+      - "operation_models.json"
       - "data/current_forecast.json"
       - "requirements-instagram.txt"
       - "src/**"
@@ -78,7 +79,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p dist/data
-          cp index.html styles.css app.js operation_model.json balloon-hero.jpg dist/
+          cp index.html styles.css app.js operation_model.json operation_models.json balloon-hero.jpg dist/
           cp data/current_forecast.json dist/data/current_forecast.json
 
       - name: Install Instagram image dependencies

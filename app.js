@@ -5,7 +5,7 @@ const FORECAST_PATHS = window.location.pathname.includes("/site/")
   : ["data/current_forecast.json", "../data/current_forecast.json"];
 const FORECAST_DAY_COUNT = 14;
 const STALE_AFTER_HOURS = 12;
-const MODEL_PATH = "operation_model.json";
+const MODEL_PATH = "operation_models.json";
 const GA_MEASUREMENT_ID = "G-JT5KG0WJR9";
 const ANALYTICS_CONSENT_KEY = "sakai-ga4-analytics-consent-v1";
 const MODEL_FEATURE_COLUMNS = [
@@ -224,7 +224,7 @@ function getWeatherLabel(weatherCode) {
   return WEATHER_LABELS[weatherCode] ?? ["天気情報なし", "❔"];
 }
 
-function validateModel(model) {
+function validateModel(model, lead) {
   const featureCount = MODEL_FEATURE_COLUMNS.length;
   const numericArrays = [
     model?.standardization?.mean,
@@ -248,12 +248,54 @@ function validateModel(model) {
     model.standardization.scale.some((value) => value <= 0) ||
     typeof model.intercept !== "number" ||
     !Number.isFinite(model.intercept) ||
-    typeof model.validation?.metrics?.accuracy !== "number" ||
-    typeof model.validation?.baseline_metrics?.accuracy !== "number"
+    model.training_data?.forecast_model !== "ecmwf_ifs" ||
+    model.training_data?.lead_days_nominal !== lead ||
+    model.validation?.lead_days_nominal !== lead ||
+    [
+      model.validation?.metrics?.accuracy,
+      model.validation?.metrics?.false_negative_rate_cancelled,
+      model.validation?.baseline_metrics?.accuracy,
+    ].some((value) => !Number.isFinite(value) || value < 0 || value > 1)
   ) {
     throw new Error("Operation prediction model does not match the expected format");
   }
   return model;
+}
+
+function validateModels(bundle) {
+  if (
+    bundle?.schema_version !== "1.0.0" ||
+    !bundle.models ||
+    Object.keys(bundle.models).length !== FORECAST_DAY_COUNT
+  ) {
+    throw new Error("Operation model bundle does not match the expected format");
+  }
+  for (let lead = 1; lead <= FORECAST_DAY_COUNT; lead += 1) {
+    validateModel(bundle.models[lead], lead);
+  }
+  return bundle;
+}
+
+function getForecastModelLead(record, snapshot) {
+  if (
+    typeof snapshot.forecast_run_time !== "string" ||
+    !/(Z|[+-]\d{2}:\d{2})$/.test(snapshot.forecast_run_time)
+  ) {
+    return null;
+  }
+  const run = Date.parse(snapshot.forecast_run_time);
+  const start = Date.parse(`${record.valid_date}T00:00:00+09:00`);
+  const hours = (start - run) / 3_600_000;
+  if (
+    snapshot.model !== "ecmwf_ifs" ||
+    record.valid_hour_count !== 24 ||
+    !Number.isFinite(hours) ||
+    record.forecast_lead_time_hours_start !== hours
+  ) {
+    return null;
+  }
+  const lead = Math.ceil((hours - 3) / 24);
+  return lead >= 1 && lead <= FORECAST_DAY_COUNT ? lead : null;
 }
 
 function getModelFeatures(record) {
@@ -281,13 +323,24 @@ function getModelFeatures(record) {
     : null;
 }
 
-function getOperationPrediction(record, model) {
+function getOperationPrediction(record, models, snapshot) {
+  const lead = getForecastModelLead(record, snapshot);
+  const model = lead === null ? null : models.models[lead];
+  if (!model) {
+    return {
+      label: "算出不可",
+      explanation: "予報のリード時間に対応するモデルを確認できません",
+      expectation: "unavailable",
+      modelLead: null,
+    };
+  }
   const features = getModelFeatures(record);
   if (!features) {
     return {
       label: "算出不可",
       explanation: "予測に必要な気象予報値が不足しています",
       expectation: "unavailable",
+      modelLead: lead,
     };
   }
 
@@ -318,6 +371,7 @@ function getOperationPrediction(record, model) {
     label: EXPECTATION_LABELS[expectation],
     explanation: explanations[expectation],
     expectation,
+    modelLead: lead,
   };
 }
 
@@ -351,9 +405,9 @@ function windMetersPerSecond(value) {
   return typeof value === "number" && Number.isFinite(value) ? value / 3.6 : null;
 }
 
-function createCalendarDay(validDate, record, today, model, onSelect) {
+function createCalendarDay(validDate, record, today, models, snapshot, onSelect) {
   const prediction = record
-    ? getOperationPrediction(record, model)
+    ? getOperationPrediction(record, models, snapshot)
     : { label: "データなし", expectation: "unavailable" };
   const button = document.createElement("button");
   button.type = "button";
@@ -385,11 +439,10 @@ function createCalendarDay(validDate, record, today, model, onSelect) {
   return button;
 }
 
-function createCard(record, today, model) {
+function createCard(record, today, models, snapshot) {
   const weather = record.weather ?? {};
   const [weatherDescription, weatherIcon] = getWeatherLabel(weather.weather_code);
-  const prediction = getOperationPrediction(record, model);
-  const leadDays = getLeadDays(record.valid_date, today);
+  const prediction = getOperationPrediction(record, models, snapshot);
   const article = document.createElement("article");
   article.className = "forecast-card";
   article.id = `date-${record.valid_date}`;
@@ -446,10 +499,11 @@ function createCard(record, today, model) {
   detailSummary.textContent = "予測と天気の詳しい情報";
   const detailCopy = document.createElement("p");
   detailCopy.className = "detail-copy";
-  const leadNotice =
-    leadDays === model.validation.lead_days_nominal
-      ? ""
-      : `このモデルの過去検証は${model.validation.lead_days_nominal}日前予報のみで、${leadDays}日前の精度は未検証です。`;
+  const selectedModel =
+    prediction.modelLead === null ? null : models.models[prediction.modelLead];
+  const leadNotice = selectedModel
+    ? `名目${prediction.modelLead}日前モデルの00 UTC予報による過去検証は正答率${formatPercent(selectedModel.validation.metrics.accuracy)}、運休見逃し率${formatPercent(selectedModel.validation.metrics.false_negative_rate_cancelled)}です。現在の予報run時刻が異なる場合の精度は未検証です。`
+    : "";
   detailCopy.textContent =
     `${prediction.explanation}。${leadNotice}` +
     "期待度はモデルの相対的なスコア区分で、開催確率ではありません。" +
@@ -531,23 +585,22 @@ async function fetchModel() {
   if (!response.ok) {
     throw new Error(`Operation model request failed with status ${response.status}`);
   }
-  return validateModel(await response.json());
+  return validateModels(await response.json());
 }
 
-function renderModelDisclosure(model) {
-  const metrics = model.validation.metrics;
-  const baseline = model.validation.baseline_metrics;
+function renderModelDisclosure(models) {
+  const metrics = models.models[13].validation.metrics;
+  const baseline = models.models[13].validation.baseline_metrics;
   elements.modelWarningSummary.textContent =
-    `14日先の過去検証は正答率${formatPercent(metrics.accuracy)} ` +
+    `13日前モデルの過去検証は正答率${formatPercent(metrics.accuracy)} ` +
     `（運休割合ベースライン${formatPercent(baseline.accuracy)}）。` +
     `実際に運休した日の${formatPercent(metrics.false_negative_rate_cancelled)}を` +
-    "開催側に誤判定しています。14日前以外の精度は未検証です。";
+    "開催側に誤判定しています。";
 
   const details = [
-    `${model.validation.method}。検証対象は${model.validation.tested_rows}日、しきい値は${formatPercent(model.threshold)}です。`,
-    `運行日を運休側とする割合は${formatPercent(metrics.false_positive_rate_operated)}、運休日を開催側とする割合は${formatPercent(metrics.false_negative_rate_cancelled)}です。`,
-    `${model.training_data.provider}の${model.training_data.forecast_model}による${model.training_data.lead_days_nominal}日前予報${model.training_data.start_date}〜${model.training_data.end_date}の${model.training_data.rows}日分で学習しています。`,
-    "過去検証は14日前予報のみです。表示する1〜13日前の推定精度は未検証です。",
+    "予報の対象日までの時間に最も近い1〜14日前モデルを使用します。同距離の場合は短いリードのモデルを選びます。",
+    "モデルは00 UTCに初期化された予報で学習・検証しており、他の時刻のrunへの適用精度は未検証です。",
+    "各日を選ぶと、使用モデルの過去検証結果を確認できます。対応するモデルがない場合は算出不可と表示します。",
     "運行ラベルには予約カレンダーの表示から推定した値を含み、確定した運行実績ではありません。",
     "出力スコアは確率として較正されていません。推定を運行保証や安全判断に使わず、公式発表を確認してください。",
   ];
@@ -572,7 +625,7 @@ function updateFreshness(snapshot) {
     Number.isFinite(ageHours) && ageHours <= STALE_AFTER_HOURS;
 }
 
-function renderForecasts(snapshot, model) {
+function renderForecasts(snapshot, models) {
   const today = getTokyoDateString();
   const dates = Array.from({ length: FORECAST_DAY_COUNT }, (_, index) =>
     addDays(today, index + 1),
@@ -604,7 +657,7 @@ function renderForecasts(snapshot, model) {
     elements.forecastList.replaceChildren();
     elements.emptyState.hidden = Boolean(record);
     if (record) {
-      elements.forecastList.append(createCard(record, today, model));
+      elements.forecastList.append(createCard(record, today, models, snapshot));
       if (analyticsConsentGranted) {
         observeForecastViews(today);
       }
@@ -618,7 +671,7 @@ function renderForecasts(snapshot, model) {
   elements.forecastCount.textContent = `${records.size} / ${FORECAST_DAY_COUNT}日分の予報を表示`;
   elements.calendarGrid.append(
     ...dates.map((validDate) =>
-      createCalendarDay(validDate, records.get(validDate), today, model, selectDate),
+      createCalendarDay(validDate, records.get(validDate), today, models, snapshot, selectDate),
     ),
   );
   elements.calendarGrid.setAttribute("aria-busy", "false");
