@@ -10,7 +10,7 @@
   "timezone": "Asia/Tokyo",
   "forecast_run_time": "2027-01-01T00:00:00Z",
   "forecast_available_at": null,
-  "fetched_at": "2027-01-01T14:18:43Z",
+  "fetched_at": "2027-01-01T23:00:26Z",
   "records": [
     {
       "valid_date": "2027-01-02",
